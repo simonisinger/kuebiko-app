@@ -171,4 +171,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get series => 'Serien';
+
+  @override
+  String get parts => 'Teile';
 }

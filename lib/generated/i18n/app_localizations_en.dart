@@ -170,4 +170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get series => 'Series';
+
+  @override
+  String get parts => 'Parts';
 }
