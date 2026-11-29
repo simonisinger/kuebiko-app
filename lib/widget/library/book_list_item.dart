@@ -12,13 +12,14 @@ class BookListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     AppLocalizations localizations = AppLocalizations.of(context)!;
     Future metadataFuture = book.metadata();
+    double width = MediaQuery.of(context).size.width / 2.5;
     const EdgeInsets textPadding = EdgeInsets.symmetric(horizontal: 4);
     return GestureDetector(
       onTap: () {
         Navigator.of(context).pushNamed('/book/detail', arguments: book);
       },
       child: SizedBox(
-        width: 120,
+        width: width,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
