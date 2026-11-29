@@ -16,6 +16,9 @@ class TigerTranslationsSeries implements Series {
   final TigerTranslationsClient _client;
   final TigerTranslationsHttpClient _httpClient;
   List<TigerTranslationsChapter>? _chapters;
+  // the cover url is null if the series has no cover, so the loaded state is tracked separately
+  bool _coverUrlLoaded = false;
+  String? _coverUrl;
 
   TigerTranslationsSeries(
       this.categoryId,
@@ -58,18 +61,25 @@ class TigerTranslationsSeries implements Series {
     return chapters;
   }
 
-  @override
-  Future<List<Book>> books(BookSorting sorting, SortingDirection direction) async {
-    List<TigerTranslationsChapter> allChapters = await chapters();
+  Future<String?> _loadCoverUrl() async {
+    if (_coverUrlLoaded) {
+      return _coverUrl;
+    }
     List<Map<String, dynamic>> latestPost = await _httpClient.getList('posts', {
       'categories': categoryIds.join(','),
       'per_page': 1,
       '_fields': 'jetpack_featured_media_url'
     });
     String? coverUrl = latestPost.isEmpty ? null : latestPost.first['jetpack_featured_media_url'];
-    if (coverUrl != null && coverUrl.isEmpty) {
-      coverUrl = null;
-    }
+    _coverUrl = coverUrl == null || coverUrl.isEmpty ? null : coverUrl;
+    _coverUrlLoaded = true;
+    return _coverUrl;
+  }
+
+  @override
+  Future<List<Book>> books(BookSorting sorting, SortingDirection direction) async {
+    List<TigerTranslationsChapter> allChapters = await chapters();
+    String? coverUrl = await _loadCoverUrl();
 
     List<Book> books = [];
     for (int i = 0; i * chaptersPerBook < allChapters.length; i++) {

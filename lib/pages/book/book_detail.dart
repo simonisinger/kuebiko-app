@@ -10,6 +10,8 @@ import '../../widget/base_scaffold.dart';
 import '../../services/storage/storage.dart';
 import '../../widget/action_button.dart';
 import '../../widget/book/download_button.dart';
+import '../../widget/book/part_list.dart';
+import '../../services/ebook/book_part.dart';
 import '../../vendors/local/model/book.dart';
 
 class BookDetailPage extends StatefulWidget {
@@ -154,6 +156,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
               ),
             ],
           ),
+          if (widget.book is PartedBook) PartList(book: widget.book as PartedBook),
           ClientService.service.clientHasFeature(ClientFeature.deleteOnServer) ?
             ActionButton(
               onPressed: () async {

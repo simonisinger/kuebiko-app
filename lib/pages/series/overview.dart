@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
 
 import '../../services/client.dart';
+import '../../vendors/tiger-translations/model/client.dart';
 import '../../widget/base_scaffold.dart';
+import '../../widget/series/series_cover.dart';
 import 'detail.dart';
 
 class SeriesOverviewPage extends StatelessWidget {
@@ -17,7 +19,19 @@ class SeriesOverviewPage extends StatelessWidget {
     if (library != null && service.clientHasFeature(ClientFeature.libraries)) {
       return library.series();
     }
-    return service.selectedClient!.getAllSeries();
+    Client client = service.selectedClient!;
+    if (client is TigerTranslationsClient && service.clientHasFeature(ClientFeature.seriesCache)) {
+      return _loadCachedSeries(client.cacheController.seriesCache);
+    }
+    return client.getAllSeries();
+  }
+
+  /// reuses the cached series objects, so their already loaded books and covers are kept
+  Future<List<Series>> _loadCachedSeries(SeriesCache cache) async {
+    await cache.update();
+    List<Series> series = [...cache.getAll()];
+    series.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return series;
   }
 
   @override
@@ -33,16 +47,34 @@ class SeriesOverviewPage extends StatelessWidget {
             return Text(snapshot.error.toString());
           }
           List<Series> series = snapshot.data!;
-          return ListView.builder(
+          return GridView.builder(
             itemCount: series.length,
-            itemBuilder: (BuildContext context, int index) => ListTile(
-              title: Text(series[index].name),
-              onTap: () {
-                Navigator.of(context).pushNamed(
-                  SeriesViewPage.route,
-                  arguments: series[index]
-                );
-              },
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              childAspectRatio: 0.65,
+            ),
+            itemBuilder: (BuildContext context, int index) => Container(
+              margin: EdgeInsets.all(4),
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.of(context).pushNamed(
+                    SeriesViewPage.route,
+                    arguments: series[index]
+                  );
+                },
+                child: Column(
+                  children: [
+                    SeriesCover(series: series[index]),
+                    SizedBox(height: 4),
+                    Text(
+                      series[index].name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
         },
