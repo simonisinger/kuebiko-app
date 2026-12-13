@@ -49,7 +49,7 @@ class LocalUser implements User {
   }
 
   @override
-  void tokenDelete(int tokenId) {
+  Future<void> tokenDelete(int tokenId) async {
     // no token needed
   }
 
@@ -99,5 +99,23 @@ class LocalUser implements User {
   @override
   set newPassword(String newPassword) {
     // TODO: implement newPassword
+  }
+
+  @override
+  Future<void> adminDelete() {
+    // TODO: implement adminDelete
+    throw UnimplementedError();
+  }
+
+  @override
+  // no support
+  String? get anilistName => throw UnimplementedError();
+
+  @override
+  bool get isAdmin => true;
+
+  @override
+  void setAnilist({String? name, String? token}) {
+    // no support
   }
 }

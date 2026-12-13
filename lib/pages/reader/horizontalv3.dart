@@ -4,7 +4,6 @@ import 'package:get_it/get_it.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
 
 import '../../cache/storage.dart';
-import '../../enum/book_type.dart';
 import '../../pages/reader/progress_mixin.dart';
 import '../../services/ebook/ebook.dart';
 import '../../services/ebook/reader_interface.dart';
@@ -226,7 +225,7 @@ class _HorizontalV3ReaderPageState extends State<HorizontalV3ReaderPage> with Pr
         for (String filename in _contentElements[chapter]!.keys.toList()) {
           List<ContentElement> contentElements = _contentElements[chapter]![filename]!;
 
-          if (reader.bookType == BookType.novel) {
+          if (reader.bookType == BookType.lightNovel) {
             List<double> heights = await EbookService.generateHeight(
                 contentElements,
                 size.width,

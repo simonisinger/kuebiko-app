@@ -47,7 +47,7 @@ class LocalClient implements Client {
   }
 
   @override
-  Future<User> createUser(String email, String name, String password, List<String> role, String anilistName, String anilistToken) {
+  Future<User> createUser(String email, String name, String password, List<String> role, [String? anilistName, String? anilistToken]) {
     // no need
     throw UnimplementedError();
   }
@@ -90,8 +90,8 @@ class LocalClient implements Client {
   }
 
   @override
-  Future<List<String>> getFolderContent(String path) async {
-    return (await Directory(path).list(recursive: true).toList())
+  Future<List<String>> getFolderContent([String? path]) async {
+    return (await Directory(path ?? '/').list(recursive: true).toList())
         .map((file) => p.basename(file.path))
         .toList();
   }
@@ -119,13 +119,15 @@ class LocalClient implements Client {
   Future<List<User>> getUsers() async => [user];
 
   @override
-  void renewMetadataAll() {
+  Future<Task> renewMetadataAll() async {
     // TODO: implement renewMetadataAll
+    throw UnimplementedError();
   }
 
   @override
-  void scanAll() {
+  Future<Task> scanAll() {
     // TODO: implement scanAll
+    throw UnimplementedError();
   }
 
   @override
@@ -138,5 +140,16 @@ class LocalClient implements Client {
       await library.delete();
     }
     await storage.delete(key: librariesListKey);
+  }
+
+  @override
+  Future<DocumentationLinks> documentationLinks() {
+    // no support
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ServerStatus> serverStatus() async {
+    return ServerStatus(state: 'online');
   }
 }

@@ -42,10 +42,10 @@ final class EbookService {
     return BookMeta(
         name: match?.namedGroup('name') ?? baseFilename,
         volNumber: int.tryParse(match?.namedGroup('volNumber') ?? '') ?? 1,
-        releaseDate: DateTime.now(),
         author: ebook.Author ?? 'Unknown Author',
         language: ebook.Schema?.Package?.Metadata?.Languages?.first ?? 'und',
-        maxPage: maxPage
+        maxPage: maxPage,
+        releaseDate: null
     );
   }
 

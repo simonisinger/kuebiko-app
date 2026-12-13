@@ -32,7 +32,7 @@ class JNovelClubBook implements Book {
   }
 
   @override
-  Future<Uint8List> cover() async {
+  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) async {
     Response res = await _httpClient.get(
       Uri.parse(_coverUrl),
       responseType: ResponseType.bytes
@@ -73,5 +73,26 @@ class JNovelClubBook implements Book {
   Future<void> setProgress(Progress progress) {
     // TODO: implement setProgress
     throw UnimplementedError();
+  }
+
+  @override
+  Future<Conversion> conversionStatus(String convertId) {
+    // TODO: implement conversionStatus
+    throw UnimplementedError();
+  }
+
+  @override
+  // TODO: implement path
+  String? get path => throw UnimplementedError();
+
+  @override
+  Future<Conversion> startConversion(Formats format) {
+    // TODO: implement startConversion
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
+    // no support
   }
 }

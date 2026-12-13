@@ -43,7 +43,7 @@ class TigerTranslationsUser implements User {
   }
 
   @override
-  void tokenDelete(int tokenId) {
+  Future<void> tokenDelete(int tokenId) async {
     // no support
   }
 
@@ -65,6 +65,22 @@ class TigerTranslationsUser implements User {
 
   @override
   set name(String name) {
+    // no support
+  }
+
+  @override
+  Future<void> adminDelete() async {
+    // no support
+  }
+
+  @override
+  String? get anilistName => throw UnimplementedError();
+
+  @override
+  bool get isAdmin => false;
+
+  @override
+  void setAnilist({String? name, String? token}) {
     // no support
   }
 }

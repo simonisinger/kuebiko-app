@@ -37,19 +37,13 @@ class TigerTranslationsBook implements HtmlBook, PartedBook {
   Future<List<BookPart>> parts() async => _parts;
 
   @override
-  Future<String> convert(Formats format) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
   Future<String> convertStatus(String convertId) {
     // no support
     throw UnimplementedError();
   }
 
   @override
-  Future<Uint8List> cover() async {
+  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) async {
     if (_coverUrl == null) {
       throw Exception('book $id has no cover');
     }
@@ -65,7 +59,7 @@ class TigerTranslationsBook implements HtmlBook, PartedBook {
 
   /// the book is always delivered as html document for the [HtmlReader], independent of the format
   @override
-  Future<KuebikoDownload> download(Formats format) => _contentLoader.download(chapters);
+  Future<KuebikoDownload> download([Formats? format]) => _contentLoader.download(chapters);
 
   @override
   Future<Progress> getProgress() {
@@ -90,12 +84,41 @@ class TigerTranslationsBook implements HtmlBook, PartedBook {
   };
 
   @override
-  void renewMetadata() {
+  Future<Task> renewMetadata() {
     // no support
+    throw UnimplementedError();
   }
 
   @override
   Future<void> setProgress(Progress progress) async {
     // progress is only saved locally
+  }
+
+  @override
+  Future<String> convert(Formats format) {
+    // TODO: implement convert
+    throw UnimplementedError();
+  }
+
+  @override
+  // TODO: implement path
+  String? get path => throw UnimplementedError();
+
+  @override
+  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
+    // TODO: implement update
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Conversion> conversionStatus(String convertId) {
+    // no support
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Conversion> startConversion(Formats format) {
+    // no support
+    throw UnimplementedError();
   }
 }

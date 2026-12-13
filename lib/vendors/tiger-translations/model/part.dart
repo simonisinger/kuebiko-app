@@ -31,11 +31,11 @@ class TigerTranslationsPart implements BookPart, HtmlBook {
   DateTime get releaseDate => chapter.date;
 
   @override
-  Future<Uint8List> cover() => book.cover();
+  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) => book.cover();
 
   /// the part is always delivered as html document for the [HtmlReader], independent of the format
   @override
-  Future<KuebikoDownload> download(Formats format) => _contentLoader.download([chapter]);
+  Future<KuebikoDownload> download([Formats? format]) => _contentLoader.download([chapter]);
 
   @override
   Future<Map> metadata() async => {
@@ -69,12 +69,35 @@ class TigerTranslationsPart implements BookPart, HtmlBook {
   }
 
   @override
-  void renewMetadata() {
+  Future<Task> renewMetadata() {
     // no support
+    throw UnimplementedError();
   }
 
   @override
   Future<void> setProgress(Progress progress) async {
     // progress is only saved locally
+  }
+
+  @override
+  Future<Conversion> conversionStatus(String convertId) {
+    // no support
+    throw UnimplementedError();
+  }
+
+  @override
+  // no support
+  String? get path => throw UnimplementedError();
+
+  @override
+  Future<Conversion> startConversion(Formats format) {
+    // no support
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
+    // TODO: implement update
+    throw UnimplementedError();
   }
 }

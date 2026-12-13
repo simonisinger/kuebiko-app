@@ -30,7 +30,7 @@ class JNovelClubClient implements Client {
   }
 
   @override
-  Future<User> createUser(String email, String name, String password, List<String> role, String anilistName, String anilistToken) {
+  Future<User> createUser(String email, String name, String password, List<String> role, [String? anilistName, String? anilistToken]) {
     // wont be implemented
     throw UnimplementedError();
   }
@@ -90,7 +90,7 @@ class JNovelClubClient implements Client {
   }
 
   @override
-  Future<List<String>> getFolderContent(String path) {
+  Future<List<String>> getFolderContent([String? path]) {
     // no support
     throw UnimplementedError();
   }
@@ -117,13 +117,15 @@ class JNovelClubClient implements Client {
   }
 
   @override
-  void renewMetadataAll() {
+  Future<Task> renewMetadataAll() {
     // no support
+    throw UnimplementedError();
   }
 
   @override
-  void scanAll() {
+  Future<Task> scanAll() {
     // no support
+    throw UnimplementedError();
   }
 
   @override
@@ -132,6 +134,12 @@ class JNovelClubClient implements Client {
   @override
   Future<Series> createSeries({required String name, required String author, required String description, required int numberOfVolumes, required String publisher, required String language, required String genre, required int ageRating, required String type, required List<String> locked}) {
     // no support
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<ServerStatus> serverStatus() {
+    // TODO: implement serverStatus
     throw UnimplementedError();
   }
 }

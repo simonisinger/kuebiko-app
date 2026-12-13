@@ -5,7 +5,6 @@ import 'package:html/parser.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
 
 import '../../cache/storage.dart';
-import '../../enum/book_type.dart';
 import '../../enum/read_direction.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/horizontal_line.dart';
@@ -151,5 +150,5 @@ class HtmlReader implements Reader {
   ReadDirection get readDirection => ReadDirection.ltr;
 
   @override
-  BookType get bookType => BookType.novel;
+  BookType get bookType => BookType.lightNovel;
 }

@@ -57,13 +57,15 @@ class LocalLibrary implements Library {
   int get id => throw UnimplementedError();
 
   @override
-  void renewMetadata() {
+  Future<Task> renewMetadata() {
     // TODO: implement renewMetadata
+    throw UnimplementedError();
   }
 
   @override
-  void scan() {
+  Future<Task> scan() {
     // TODO: implement scan
+    throw UnimplementedError();
   }
 
   @override
@@ -150,7 +152,7 @@ class LocalLibrary implements Library {
   }
 
   @override
-  KuebikoUpload upload(String filename, BookMeta meta, Stream<List<int>> fileContent, int fileLength) {
+  KuebikoUpload upload(String filename, BookMeta? meta, Stream<List<int>> fileContent, int fileLength, {BookHints? hints, AutoMerge autoMerge = AutoMerge.ignore}) {
     StreamController<double> progress = StreamController<double>();
     Future<LocalBook> book = _storeEbook(filename, meta, fileContent, fileLength, progress);
     return KuebikoUpload(progress.stream, book);

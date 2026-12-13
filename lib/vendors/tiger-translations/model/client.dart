@@ -34,7 +34,7 @@ class TigerTranslationsClient implements Client {
   }
 
   @override
-  Future<User> createUser(String email, String name, String password, List<String> role, String anilistName, String anilistToken) {
+  Future<User> createUser(String email, String name, String password, List<String> role, [String? anilistName, String? anilistToken]) {
     // wont be implemented
     throw UnimplementedError();
   }
@@ -144,13 +144,15 @@ class TigerTranslationsClient implements Client {
   Future<List<User>> getUsers() async => [_user];
 
   @override
-  void renewMetadataAll() {
+  Future<Task> renewMetadataAll() {
     // no support
+    throw UnimplementedError();
   }
 
   @override
-  void scanAll() {
+  Future<Task> scanAll() {
     // no support
+    throw UnimplementedError();
   }
 
   @override

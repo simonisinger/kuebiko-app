@@ -50,11 +50,6 @@ class JNovelClubUser implements User {
   }
 
   @override
-  void tokenDelete(int tokenId) {
-    // TODO: implement tokenDelete
-  }
-
-  @override
   Future<List<Book>> unreadBooks() async {
     return [];
   }
@@ -73,5 +68,29 @@ class JNovelClubUser implements User {
   @override
   set name(String name) {
     // wont be implemented
+  }
+
+  @override
+  Future<void> adminDelete() {
+    // wont be implemented
+    throw UnimplementedError();
+  }
+
+  @override
+  // TODO: implement anilistName
+  String? get anilistName => throw UnimplementedError();
+
+  @override
+  bool get isAdmin => false;
+
+  @override
+  void setAnilist({String? name, String? token}) {
+    // TODO: implement setAnilist
+  }
+
+  @override
+  Future<void> tokenDelete(int tokenId) {
+    // TODO: implement tokenDelete
+    throw UnimplementedError();
   }
 }

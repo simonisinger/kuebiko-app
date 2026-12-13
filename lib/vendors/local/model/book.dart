@@ -37,7 +37,7 @@ class LocalBook implements Book {
   }
 
   @override
-  Future<Uint8List> cover() {
+  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) {
     // TODO: implement cover
     throw UnimplementedError();
   }
@@ -62,7 +62,7 @@ class LocalBook implements Book {
   }
 
   @override
-  Future<KuebikoDownload> download(Formats format) {
+  Future<KuebikoDownload> download([Formats? format]) {
     // wont be implemented
     throw UnimplementedError();
   }
@@ -97,13 +97,34 @@ class LocalBook implements Book {
   }
 
   @override
-  void renewMetadata() {
-    // TODO: implement renewMetadata
+  Future<Task> renewMetadata() {
+    throw UnimplementedError();
   }
 
   @override
   Future<void> setProgress(Progress progress) {
     // dont implement this to prevent doubled data saving
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Conversion> conversionStatus(String convertId) {
+    // wont be implemented
+    throw UnimplementedError();
+  }
+
+  @override
+  String? get path => throw UnimplementedError();
+
+  @override
+  Future<Conversion> startConversion(Formats format) {
+    // wont be implemented
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
+    // wont be implemented
     throw UnimplementedError();
   }
 }

@@ -1,12 +1,11 @@
-
 import 'dart:convert';
 
 import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
 import 'package:flutter/rendering.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart';
+import 'package:kuebiko_client/kuebiko_client.dart';
 import '../../cache/storage.dart';
-import '../../enum/book_type.dart';
 import '../../enum/read_direction.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/horizontal_line.dart';
@@ -368,7 +367,7 @@ class EpubReader implements Reader {
   @override
   BookType get bookType {
     bool isComic = _book.Schema?.Package?.Metadata?.MetaItems?.any((element) => element.Property == 'rendition:layout' && element.Content == 'pre-paginated') ?? false;
-    return isComic ? BookType.comic : BookType.novel;
+    return isComic ? BookType.comic : BookType.lightNovel;
   }
 }
 
