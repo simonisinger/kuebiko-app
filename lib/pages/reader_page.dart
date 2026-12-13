@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:kuebiko_client/kuebiko_client.dart' show BookType;
+
 import '../cache/storage.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
-import '../enum/book_type.dart';
 import '../enum/read_direction.dart';
 import '../l10n.dart';
 import '../services/ebook/pagination.dart';

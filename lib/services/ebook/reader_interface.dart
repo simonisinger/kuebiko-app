@@ -1,5 +1,6 @@
+import 'package:kuebiko_client/kuebiko_client.dart' show BookType;
+
 import '../../enum/read_direction.dart';
-import '../../enum/book_type.dart';
 import '../../enum/page_side.dart';
 import '../../pages/reader/content/content_element.dart';
 

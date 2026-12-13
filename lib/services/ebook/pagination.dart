@@ -1,7 +1,6 @@
 import 'package:flutter/painting.dart';
-import 'package:kuebiko_client/kuebiko_client.dart' show Book;
+import 'package:kuebiko_client/kuebiko_client.dart' show Book, BookType;
 
-import '../../enum/book_type.dart';
 import '../../enum/page_side.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/image.dart';
@@ -65,7 +64,7 @@ class Pagination {
       chapters.add((title: title, page: pages.length + 1));
       for (final elements in files.values) {
         if (elements.isEmpty || known != null) continue;
-        if (reader.bookType != BookType.novel) {
+        if (reader.bookType != BookType.lightNovel) {
           pages.add(elements);
           continue;
         }
@@ -116,7 +115,7 @@ class Pagination {
     }
     if (pages.isEmpty) throw StateError('the book has no pages');
     final sides = <int, PageSide>{};
-    if (reader.bookType != BookType.novel) {
+    if (reader.bookType != BookType.lightNovel) {
       final files = [
         for (final chapter in content.values)
           for (final MapEntry(:key, :value) in chapter.entries)
