@@ -20,7 +20,7 @@ import '../ebook/html_reader.dart';
 import '../ebook/reader_interface.dart';
 
 class StorageService {
-  static final StorageService service = StorageService();
+  static StorageService service = StorageService();
 
   String get librariesCacheKey => 'libraries.${ClientService.service.getCurrentLocalName()}';
   String get libraryEbookCacheKey => 'libraries.${ClientService.service.getCurrentLocalName()}.${ClientService.service.selectedLibrary!.name}.ebooks';

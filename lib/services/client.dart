@@ -8,6 +8,7 @@ import '../../vendors/j-novel-club/http_client.dart';
 import '../../vendors/j-novel-club/model/client.dart';
 import '../../vendors/tiger-translations/model/client.dart';
 import '../../cache/storage.dart';
+import '../../data/browser.dart';
 import 'storage/storage.dart';
 import '../../vendors/local/model/client.dart';
 
@@ -96,13 +97,14 @@ class ClientService {
     return await addClient(LocalClient(name), name);
   }
 
-  Future<bool> addKuebikoClient(Uri hostAddress, String deviceName, String username, String password, String localName) async {
+  Future<bool> addKuebikoClient(Uri hostAddress, String deviceName, String username, String password, String localName, {String? userAgent}) async {
     KuebikoClient newClient = await KuebikoClient.login(
         KuebikoConfig(
             appName: 'Official Kuebiko App',
             appVersion: Version(1, 0, 0),
             baseUrl: hostAddress,
-            deviceName: deviceName
+            deviceName: deviceName,
+            userAgent: userAgent
         ),
         username,
         password
@@ -194,7 +196,8 @@ class ClientService {
                     appVersion: Version(1, 0, 0),
                     baseUrl: Uri.parse(configRaw['host']),
                     deviceName: configRaw['deviceName'],
-                    apiKey: configRaw['apiKey']
+                    apiKey: configRaw['apiKey'],
+                    userAgent: browserUserAgent()
                 )
             );
           case 'LocalClient':

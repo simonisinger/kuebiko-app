@@ -8,7 +8,9 @@ class ImageContent extends ContentElement {
   final Future<List<int>> Function() _loader;
   final bool fullSize;
   // the image is needed for the height calculation and the rendering, so it is only loaded once
-  late final Future<List<int>> content = _loader();
+  late final Future<List<int>> content = _loader().then((data) => _bytes = Uint8List.fromList(data));
+  // known from the second time on, so a page does not flicker when it is turned
+  Uint8List? _bytes;
   // set by the page layout so the rendered image matches the measured height
   double? maxHeight;
 
@@ -22,8 +24,9 @@ class ImageContent extends ContentElement {
             : const EdgeInsets.symmetric(vertical: 10),
         child: FutureBuilder(
             future: content,
+            initialData: _bytes,
             builder: (context, snapshot) {
-              switch (snapshot.connectionState) {
+              switch (_bytes != null ? ConnectionState.done : snapshot.connectionState) {
                 case ConnectionState.none:
                   return const Placeholder();
                 case ConnectionState.waiting:
@@ -33,7 +36,7 @@ class ImageContent extends ContentElement {
                   if (snapshot.hasError) {
                     return Text(snapshot.error.toString());
                   }
-                  Widget image = Image.memory(Uint8List.fromList(snapshot.data!));
+                  Widget image = Image.memory(_bytes!, gaplessPlayback: true);
                   if (maxHeight != null) {
                     image = ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: maxHeight!),

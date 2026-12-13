@@ -1,0 +1,460 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+
+import '../cache/storage.dart';
+import '../data/app_state.dart';
+import '../data/models.dart';
+import '../enum/book_type.dart';
+import '../enum/read_direction.dart';
+import '../l10n.dart';
+import '../services/ebook/pagination.dart';
+import '../services/ebook/reader_interface.dart';
+import '../services/reader/reader_cache.dart';
+import '../services/storage/storage.dart';
+import '../theme/kuebiko_theme.dart';
+import '../widget/feedback.dart';
+import '../widget/reader/page_turner.dart';
+
+enum Paper {
+  cream(Brand.background, Brand.font),
+  white(Color(0xFFFFFFFF), Color(0xFF1B1B22)),
+  dark(Color(0xFF15162E), Color(0xFFD9D8C6));
+
+  const Paper(this.ground, this.ink);
+  final Color ground;
+  final Color ink;
+}
+
+/// Loads a book onto this device if needed, lays it out for the size of the window and shows it as
+/// a book whose pages turn.
+class ReaderPage extends StatefulWidget {
+  const ReaderPage({super.key, required this.book});
+
+  final Book book;
+
+  @override
+  State<ReaderPage> createState() => _ReaderPageState();
+}
+
+class _ReaderPageState extends State<ReaderPage> {
+  static const _paperKey = 'design.reader.paper';
+  static const _spacingKey = 'design.reader.spacing';
+  static const _spreadWidth = 900.0;
+
+  final _turner = GlobalKey<PageTurnerState>();
+  Reader? _reader;
+  Pagination? _layout;
+  Object? _error;
+  double? _loading;
+  Size? _size;
+  Size? _laidOut;
+  int _run = 0;
+  Timer? _resize;
+
+  /// Number of the page on the screen, starting at 1.
+  int _page = 1;
+
+  /// The first element on the page. It stays when the layout changes.
+  int? _position;
+
+  bool _bars = true;
+  Paper? _paper;
+  double _spacing = 1.5;
+
+  Book get _book => widget.book;
+  bool get _rightToLeft => _reader?.readDirection == ReadDirection.rtl;
+  bool get _comic => _reader?.bookType == BookType.comic;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  @override
+  void dispose() {
+    _resize?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    if (!mounted) return;
+    final state = AppScope.read(context);
+    setState(() => _error = null);
+    try {
+      final paper = await storage.read(key: _paperKey);
+      _spacing = double.tryParse(await storage.read(key: _spacingKey) ?? '') ?? _spacing;
+      if (!mounted) return;
+      _paper =
+          Paper.values.where((p) => p.name == paper).firstOrNull ??
+          (Theme.of(context).brightness == Brightness.dark ? Paper.dark : Paper.cream);
+      await state.loadDetails(_book).catchError((_) {});
+      await for (final progress in state.store(_book)) {
+        if (!mounted) return;
+        setState(() => _loading = progress);
+      }
+      final reader = await StorageService.service.getEbookReader(_book.source);
+      if (!mounted) return;
+      setState(() => _reader = reader);
+      await _layOut();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
+  /// Size of the text on one page. Both are part of the measuring and of [_pageWidget].
+  static const _padding = EdgeInsets.symmetric(horizontal: 20, vertical: 20);
+
+  TextStyle get _textStyle => (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
+    fontSize: settings.fontSize,
+    height: _spacing,
+    letterSpacing: 0,
+    color: _paper!.ink,
+  );
+
+  /// Splits the book into pages. Runs again when the window or the look of the text changes.
+  Future<void> _layOut() async {
+    final reader = _reader;
+    final size = _size;
+    if (reader == null || size == null) return;
+    final run = ++_run;
+    try {
+      final layout = await Pagination.create(
+        reader: reader,
+        book: _book.source,
+        size: _padding.deflateSize(size),
+        style: _textStyle,
+        textScaler: MediaQuery.textScalerOf(context),
+        dividerHeight: Theme.of(context).dividerTheme.space ?? 16,
+        cache: GetIt.instance.get<ReaderCacheService>(),
+      );
+      if (!mounted || run != _run) return;
+      var position = _position;
+      if (position == null) {
+        position = await AppScope.read(context).progress.load(_book.source, layout.elementCount);
+        // a finished book starts again
+        if (position >= layout.elementCount) position = 0;
+      }
+      if (!mounted || run != _run) return;
+      setState(() {
+        _laidOut = size;
+        _layout = layout;
+        _position = position;
+        _page = layout.pageAt(position!);
+      });
+    } catch (error) {
+      if (mounted && run == _run) setState(() => _error = error);
+    }
+  }
+
+  void _sized(Size size) {
+    if (_size == size) return;
+    final first = _size == null;
+    _size = size;
+    _resize?.cancel();
+    // not for every step while a window is being dragged
+    _resize = Timer(first ? Duration.zero : const Duration(milliseconds: 250), _restyle);
+  }
+
+  void _turn(int page) {
+    final layout = _layout!;
+    final target = page.clamp(1, layout.pages.length);
+    final position = target == layout.pages.length ? layout.elementCount : layout.startOf(target);
+    setState(() {
+      _page = target;
+      _position = layout.startOf(target);
+    });
+    AppScope.read(context).savePosition(_book, position, layout.elementCount);
+  }
+
+  void _close() => context.canPop() ? context.pop() : context.go('/book/${_book.id}');
+
+  Future<void> _showChapters() {
+    final chapters = _layout!.chapters;
+    final current = chapters.lastWhere((c) => c.page <= _page, orElse: () => chapters.first);
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxWidth: 520, maxHeight: MediaQuery.sizeOf(context).height * .75),
+      builder: (sheet) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final (index, chapter) in chapters.indexed)
+            ListTile(
+              selected: chapter == current,
+              title: Text(chapter.title.isEmpty ? context.l10n.chapter(index + 1) : chapter.title),
+              trailing: Text('${chapter.page}'),
+              onTap: () {
+                Navigator.pop(sheet);
+                _turn(chapter.page);
+              },
+            ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showLook() async {
+    final l = context.l10n;
+    var fontSize = settings.fontSize;
+    final spacing = _spacing;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, refresh) {
+          final text = Theme.of(context).textTheme;
+          final labels = {Paper.cream: l.paperCream, Paper.white: l.paperWhite, Paper.dark: l.paperDark};
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.paper, style: text.titleSmall),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      for (final paper in Paper.values)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+                                backgroundColor: paper.ground,
+                                foregroundColor: paper.ink,
+                                side: BorderSide(
+                                  width: paper == _paper ? 3 : 1,
+                                  color: paper == _paper
+                                      ? KuebikoColors.of(context).accentText
+                                      : Theme.of(context).colorScheme.outline,
+                                ),
+                              ),
+                              onPressed: () {
+                                setState(() => _paper = paper);
+                                refresh(() {});
+                                storage.write(key: _paperKey, value: paper.name);
+                              },
+                              child: Text(labels[paper]!),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (!_comic) ...[
+                    const SizedBox(height: 20),
+                    Text('${l.fontSize} ${fontSize.toStringAsFixed(1)}', style: text.titleSmall),
+                    Slider(
+                      value: fontSize.clamp(8, 40),
+                      min: 8,
+                      max: 40,
+                      divisions: 64,
+                      onChanged: (value) => refresh(() => fontSize = value),
+                    ),
+                    Text(l.lineSpacing, style: text.titleSmall),
+                    Slider(
+                      value: _spacing,
+                      min: 1,
+                      max: 2.2,
+                      divisions: 12,
+                      onChanged: (value) => refresh(() => _spacing = value),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(padding: const EdgeInsets.only(right: 10)),
+                        onPressed: () {
+                          Navigator.pop(sheet);
+                          this.context.push('/settings/reader').then((_) => _restyle());
+                        },
+                        icon: const Icon(Icons.font_download_outlined),
+                        label: Text('${l.fontFamily}: ${settings.fontFamily}'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (fontSize != settings.fontSize || spacing != _spacing) {
+      settings.fontSize = fontSize;
+      await storage.write(key: _spacingKey, value: _spacing.toStringAsFixed(2));
+      await _restyle();
+    }
+  }
+
+  Future<void> _restyle() async {
+    if (!mounted) return;
+    setState(() => _layout = null);
+    await _layOut();
+  }
+
+  Widget _pageWidget(BuildContext context, int page) {
+    final elements = _layout!.pages[page - 1];
+    if (_comic) {
+      // two pages of a spread meet in the middle
+      final alignment = !_isSpread
+          ? Alignment.center
+          : page.isOdd == _rightToLeft
+          ? Alignment.centerLeft
+          : Alignment.centerRight;
+      return Align(
+        alignment: alignment,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [for (final e in elements) Flexible(child: e.render())]),
+      );
+    }
+    return DefaultTextStyle(
+      style: _textStyle,
+      child: ClipRect(
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: _padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final element in elements) element.render()],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool get _isSpread => MediaQuery.sizeOf(context).width >= _spreadWidth;
+
+  Widget _content(BuildContext context) {
+    final l = context.l10n;
+    if (_error case final error?) return ErrorPanel(error: error, onRetry: _open);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: _comic ? double.infinity : (_isSpread ? 1240 : 720)),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            _sized(Size(_isSpread ? box.maxWidth / 2 : box.maxWidth, box.maxHeight));
+            final layout = _layout;
+            // after a change of the size the old pages do not fit
+            if (layout == null || _laidOut != _size) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(value: _reader == null ? _loading : null),
+                    const SizedBox(height: 16),
+                    Text(l.openingBook, style: TextStyle(color: _paper?.ink)),
+                  ],
+                ),
+              );
+            }
+            return PageTurner(
+              key: _turner,
+              page: _page,
+              pageCount: layout.pages.length,
+              spread: _isSpread,
+              rightToLeft: _rightToLeft,
+              paper: _paper!.ground,
+              onPage: _turn,
+              onTapMiddle: () => setState(() => _bars = !_bars),
+              builder: _pageWidget,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final paper = _paper ?? (Theme.of(context).brightness == Brightness.dark ? Paper.dark : Paper.cream);
+    final ink = paper.ink;
+    final layout = _layout;
+    final count = layout?.pages.length ?? 0;
+    final turner = _turner.currentState;
+
+    Widget button(String label, IconData icon, VoidCallback? onPressed) => IconButton(
+      tooltip: label,
+      color: ink,
+      disabledColor: ink.withValues(alpha: .3),
+      icon: Icon(icon),
+      onPressed: onPressed,
+    );
+
+    final top = Row(
+      children: [
+        button(l.closeBook, Icons.close, _close),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            _book.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w500),
+          ),
+        ),
+        button(l.chapters, Icons.list, layout == null || layout.chapters.isEmpty ? null : _showChapters),
+        button(l.appearance, Icons.text_fields, layout == null ? null : _showLook),
+      ],
+    );
+    final bottom = Row(
+      children: [
+        button(l.previousPage, Icons.chevron_left, _page > 1 ? () => turner?.previous() : null),
+        Expanded(
+          child: Slider(
+            value: _page.toDouble().clamp(1, count < 1 ? 1 : count.toDouble()),
+            min: 1,
+            max: count < 2 ? 2 : count.toDouble(),
+            activeColor: paper == Paper.dark ? Brand.shadow2 : Brand.highlight,
+            inactiveColor: ink.withValues(alpha: .2),
+            semanticFormatterCallback: (value) => l.pageOf(value.round(), count),
+            onChanged: count < 2 ? null : (value) => _turn(value.round()),
+          ),
+        ),
+        Text(count == 0 ? '' : '$_page / $count', style: TextStyle(color: ink, fontSize: 13)),
+        button(l.nextPage, Icons.chevron_right, _page < count ? () => turner?.next() : null),
+      ],
+    );
+    Widget bar(Widget child) => AnimatedOpacity(
+      duration: const Duration(milliseconds: 160),
+      opacity: _bars ? 1 : 0,
+      child: IgnorePointer(
+        ignoring: !_bars,
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: child),
+      ),
+    );
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _rightToLeft ? _turner.currentState?.previous() : _turner.currentState?.next(),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _rightToLeft ? _turner.currentState?.next() : _turner.currentState?.previous(),
+        const SingleActivator(LogicalKeyboardKey.escape): _close,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: paper.ground,
+          body: SafeArea(
+            child: Column(
+              children: [
+                bar(top),
+                Expanded(child: _content(context)),
+                bar(bottom),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

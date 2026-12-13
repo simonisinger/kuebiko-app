@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
 import '../../unsupported.dart';
@@ -75,7 +76,12 @@ class LocalLibrary with UnsupportedLibrary implements Library {
   ) async {
     File? file;
     try {
-      int id = int.parse(await storage.read(key: ebookMaxIdKey) ?? '0') + 1;
+      // the files of all libraries are in one folder, so the ids must not repeat between them
+      int id = 0;
+      for (Library library in await ClientService.service.selectedClient!.getLibraries()) {
+        id = max(id, int.parse(await storage.read(key: (library as LocalLibrary).ebookMaxIdKey) ?? '0'));
+      }
+      id++;
       LocalBook localBook = LocalBook(filename, this, id);
       file = File(await StorageService.service.generatePath(localBook));
 

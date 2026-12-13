@@ -7,7 +7,7 @@ import 'package:kuebiko_client/kuebiko_client.dart';
 import '../../unsupported.dart';
 import 'package:kuebiko_web_client/services/reader/reader_cache.dart';
 import 'package:kuebiko_web_client/cache/storage.dart';
-import 'package:kuebiko_web_client/pages/reader/progress_mixin.dart';
+import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/storage/storage.dart';
 import 'package:kuebiko_web_client/vendors/local/model/library.dart';
 
@@ -36,7 +36,7 @@ class LocalBook with UnsupportedBook implements Book {
     LocalLibrary localLibrary = library as LocalLibrary;
     // clean up all stored data first, so a missing file can't leave orphaned entries behind
     await storage.delete(key: metadataKey);
-    await storage.delete(key: ProgressMixin.getLocalStorageKey(this));
+    await storage.delete(key: ReadingProgressService.localKey(this));
     await GetIt.instance.get<ReaderCacheService>().remove(this);
 
     Map<String, dynamic> dataRaw = jsonDecode(await storage.read(key: localLibrary.ebookListKey) ?? '{}');

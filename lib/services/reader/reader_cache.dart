@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/painting.dart';
 import 'dart:ui' show Size;
 
 import 'package:kuebiko_client/kuebiko_client.dart';
@@ -9,21 +11,30 @@ import '../client.dart';
 class ReaderCacheService {
   static const readerCacheKey = 'pageConfigList';
   // bump whenever the pagination logic changes so old page mappings get recalculated
-  static const layoutVersion = 2;
+  static const layoutVersion = 3;
 
+  /// Everything that decides how much fits on a page.
+  Map<String, dynamic> _look(Size size, TextStyle style, TextScaler scaler) => {
+    'layoutVersion': layoutVersion,
+    'fontSize': style.fontSize,
+    'fontFamily': settings.fontFamily,
+    'lineHeight': style.height,
+    'textScale': scaler.scale(100),
+    'width': size.width,
+    'height': size.height
+  };
 
-  Future<void> write(Book book, List pages, Size size) async {
+  Future<void> write(
+      Book book,
+      Size size,
+      TextStyle style,
+      TextScaler scaler,
+      {required List<int> counts, required List<int> chapters}
+  ) async {
     String configKey = _generateCacheConfigKey(book);
     await storage.write(
         key: configKey,
-        value: jsonEncode({
-          'fontSize': settings.fontSize,
-          'fontFamily': settings.fontFamily,
-          'layoutVersion': layoutVersion,
-          'width': size.width,
-          'height': size.height,
-          'pageMapping': pages.map((element) => element.length).toList()
-        })
+        value: jsonEncode({..._look(size, style, scaler), 'pageMapping': counts, 'chapterPages': chapters})
     );
     List pageConfigKeys = jsonDecode(await storage.read(key: readerCacheKey) ?? '[]');
     if (!pageConfigKeys.contains(configKey)) {
@@ -57,12 +68,19 @@ class ReaderCacheService {
     return pageConfigKeys.contains(configKey);
   }
 
-  Future<Map<String, dynamic>?> get(Book book) async {
-    String configKey = _generateCacheConfigKey(book);
-    String? configRaw = await storage.read(key: configKey);
+  /// The elements per page and the first pages of the chapters, if the book was laid out like this.
+  Future<({List<int> counts, List<int> chapters})?> get(Book book, Size size, TextStyle style, TextScaler scaler) async {
+    String? configRaw = await storage.read(key: _generateCacheConfigKey(book));
     if (configRaw == null) {
       return null;
     }
-    return jsonDecode(configRaw);
+    Map config = jsonDecode(configRaw);
+    if (_look(size, style, scaler).entries.any((entry) => config[entry.key] != entry.value)) {
+      return null;
+    }
+    return (
+      counts: (config['pageMapping'] as List).cast<int>(),
+      chapters: (config['chapterPages'] as List).cast<int>()
+    );
   }
 }

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:kuebiko_client/kuebiko_client.dart';
 import '../../unsupported.dart';
 import 'package:kuebiko_web_client/cache/storage.dart';
-import 'package:kuebiko_web_client/pages/reader/progress_mixin.dart';
+import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/client.dart';
 
 class LocalUser with UnsupportedUser implements User {
@@ -40,7 +40,7 @@ class LocalUser with UnsupportedUser implements User {
 
     List<Book> statusBooks = [];
     for (Book book in books) {
-      String key = ProgressMixin.getLocalStorageKey(book);
+      String key = ReadingProgressService.localKey(book);
       Map progressMap = jsonDecode(await storage.read(key: key) ?? '{"currentPage": 0, "maxPage": 1000}');
       if (checkFunction(progressMap)) {
         statusBooks.add(book);
