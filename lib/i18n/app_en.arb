@@ -433,6 +433,9 @@
     }
   },
   "paper": "Paper",
+  "readingMode": "Reading",
+  "turnPages": "Turn pages",
+  "scrollText": "Scroll",
   "paperCream": "Cream",
   "paperDark": "Dark",
   "paperWhite": "White",

@@ -17,11 +17,33 @@ class ImageContent extends ContentElement {
 
   ImageContent(this._loader, this.fullSize);
 
-  /// Width by height of the picture.
-  late final Future<double?> aspect = content.then((data) {
+  /// The size of the picture in its own pixels.
+  late final Future<Size?> dimensions = content.then((data) {
     final info = image.findDecoderForData(_bytes!)?.startDecode(_bytes!);
-    return info == null || info.height == 0 ? null : info.width / info.height;
+    return info == null || info.width == 0 || info.height == 0
+        ? null
+        : _dimensions = Size(info.width.toDouble(), info.height.toDouble());
   });
+  Size? _dimensions;
+
+  /// Width by height of the picture.
+  Future<double?> get aspect => dimensions.then((size) => size?.aspectRatio);
+
+  /// The picture in a column that scrolls. Its room is known before it is shown, so nothing jumps.
+  /// With [fill] it is as wide as the column, otherwise at most as large as it is and [maxHeight].
+  Widget renderInColumn({bool fill = false, double maxHeight = double.infinity, double aspect = .7}) => FutureBuilder(
+    future: dimensions,
+    initialData: _dimensions,
+    builder: (context, snapshot) {
+      final Size size = _dimensions ?? Size(1000 * aspect, 1000);
+      return Center(
+        child: ConstrainedBox(
+          constraints: fill ? const BoxConstraints() : BoxConstraints(maxWidth: size.width, maxHeight: maxHeight),
+          child: AspectRatio(aspectRatio: size.aspectRatio, child: renderPage()),
+        ),
+      );
+    },
+  );
 
   /// The picture as a whole page, without a margin.
   Widget renderPage() => _picture((bytes) => Image.memory(bytes, gaplessPlayback: true, fit: BoxFit.contain));

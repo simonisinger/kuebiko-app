@@ -9,6 +9,7 @@ import 'package:kuebiko_web_client/services/ebook/page_sides.dart';
 import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/storage/storage.dart';
 import 'package:kuebiko_web_client/widget/reader/page_turner.dart';
+import 'package:kuebiko_web_client/widget/reader/scroll_reader.dart';
 
 import 'fakes.dart';
 
@@ -178,6 +179,111 @@ void main() {
       await tester.tapAt(const Offset(30, 380));
       await settle(tester);
     }
+  });
+
+  Future<void> load(WidgetTester tester) async {
+    for (var i = 0; i < 15; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+  }
+
+  Future<void> scrollMode(WidgetTester tester) async {
+    await tap(tester, find.byTooltip('Darstellung'));
+    await tap(tester, find.text('Scrollen'));
+    await tester.tapAt(const Offset(180, 40));
+    await load(tester);
+    expect(find.byType(PageTurner), findsNothing);
+    expect(find.byType(ScrollReader), findsOneWidget);
+  }
+
+  Future<void> drag(WidgetTester tester, double distance) async {
+    await tester.drag(find.byType(ScrollReader), Offset(0, distance));
+    await load(tester);
+  }
+
+  final column = find.byType(ScrollReader);
+
+  for (final size in const [Size(375, 760), Size(1200, 800)]) {
+    testWidgets('a novel scrolls as flowing text at ${size.width.toInt()} px', (tester) async {
+      await read(tester, size: size);
+      await scrollMode(tester);
+      final text = find.descendant(of: column, matching: find.byType(RichText));
+      expect(text.evaluate().length, greaterThanOrEqualTo(3), reason: 'paragraphs below each other');
+      expect(tester.getSize(text.first).width, lessThanOrEqualTo(720));
+      await drag(tester, -2500);
+      expect(tester.takeException(), isNull);
+      final read1 = server.books[1].page;
+      expect(read1, greaterThan(0));
+      // back over paragraphs that were not built before
+      await drag(tester, 6000);
+      expect(server.books[1].page, lessThan(read1));
+      // to the end
+      for (var i = 0; i < 40 && server.books[1].page < 100; i++) {
+        await tester.drag(column, const Offset(0, -5000));
+        await settle(tester);
+      }
+      expect(server.books[1].page, 100);
+      expect(state.book(2)!.isFinished, isTrue);
+    });
+  }
+
+  testWidgets('a scrolled novel jumps to chapters and opens at the same paragraph', (tester) async {
+    await read(tester);
+    await scrollMode(tester);
+    await tap(tester, find.byTooltip('Kapitel'));
+    await tap(tester, find.text('Kapitel 3'));
+    await load(tester);
+    final heading = find.descendant(of: column, matching: find.text('Kapitel 3'));
+    expect(tester.getTopLeft(heading).dy - tester.getTopLeft(column).dy, inInclusiveRange(0, 200));
+    await drag(tester, -900);
+    final page = server.books[1].page;
+
+    // the mode is remembered
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(appFor(state, '/read/2'));
+    await load(tester);
+    expect(column, findsOneWidget);
+    await drag(tester, -30);
+    expect(server.books[1].page, closeTo(page, 1));
+  });
+
+  for (final size in const [Size(375, 760), Size(1200, 800)]) {
+    testWidgets('a manga scrolls with one picture per row in the middle at ${size.width.toInt()} px', (tester) async {
+      await read(tester, file: 'manga', size: size);
+      await scrollMode(tester);
+      await drag(tester, size.width > 900 ? -900 : -300);
+      final pictures = find.descendant(of: column, matching: find.byType(Image));
+      expect(pictures, findsAtLeastNWidgets(2));
+      final boxes = [for (var i = 0; i < pictures.evaluate().length; i++) tester.getRect(pictures.at(i))]
+        ..sort((a, b) => a.top.compareTo(b.top));
+      for (final (i, box) in boxes.indexed) {
+        expect(box.center.dx, closeTo(size.width / 2, 1));
+        expect(box.width / box.height, closeTo(420 / 600, .01));
+        if (i > 0) expect(box.top, closeTo(boxes[i - 1].bottom, 1), reason: 'without a gap');
+      }
+      // the bar is not from right to left here
+      final next = find.byTooltip('Nächste Seite'), previous = find.byTooltip('Vorige Seite');
+      expect(tester.getCenter(next).dx, greaterThan(tester.getCenter(previous).dx));
+      for (var i = 0; i < 40 && server.books[1].page < 100; i++) {
+        await tap(tester, next);
+      }
+      expect(server.books[1].page, 100);
+      expect(find.text('12 / 12'), findsOneWidget);
+    });
+  }
+
+  testWidgets('switching between turning and scrolling keeps the place', (tester) async {
+    await read(tester, page: 50);
+    final before = turner(tester);
+    await scrollMode(tester);
+    await drag(tester, -30);
+    expect(server.books[1].page, closeTo(50, 6));
+    await tap(tester, find.byTooltip('Darstellung'));
+    await tap(tester, find.text('Blättern'));
+    await tester.tapAt(const Offset(180, 40));
+    await load(tester);
+    expect(turner(tester).page, closeTo(before.page, 1));
   });
 
   test('the arrangement in a package file', () {

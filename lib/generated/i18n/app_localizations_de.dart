@@ -753,6 +753,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get paper => 'Papier';
 
   @override
+  String get readingMode => 'Lesen';
+
+  @override
+  String get turnPages => 'Blättern';
+
+  @override
+  String get scrollText => 'Scrollen';
+
+  @override
   String get paperCream => 'Creme';
 
   @override

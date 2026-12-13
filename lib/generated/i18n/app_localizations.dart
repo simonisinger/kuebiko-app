@@ -1385,6 +1385,24 @@ abstract class AppLocalizations {
   /// **'Paper'**
   String get paper;
 
+  /// No description provided for @readingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get readingMode;
+
+  /// No description provided for @turnPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn pages'**
+  String get turnPages;
+
+  /// No description provided for @scrollText.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get scrollText;
+
   /// No description provided for @paperCream.
   ///
   /// In en, this message translates to:

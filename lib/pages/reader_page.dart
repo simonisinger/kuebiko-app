@@ -18,6 +18,7 @@ import '../services/storage/storage.dart';
 import '../theme/kuebiko_theme.dart';
 import '../widget/feedback.dart';
 import '../widget/reader/page_turner.dart';
+import '../widget/reader/scroll_reader.dart';
 import 'reader/content/image.dart';
 import 'reader/content/single_part_paragraph.dart';
 
@@ -48,6 +49,7 @@ class _ReaderPageState extends State<ReaderPage> {
   static const _spreadWidth = 900.0;
 
   final _turner = GlobalKey<PageTurnerState>();
+  final _scroller = GlobalKey<ScrollReaderState>();
   Reader? _reader;
   Pagination? _layout;
   Object? _error;
@@ -71,7 +73,12 @@ class _ReaderPageState extends State<ReaderPage> {
   double _spacing = 1.5;
 
   Book get _book => widget.book;
-  bool get _rightToLeft => _reader?.readDirection == ReadDirection.rtl;
+  /// Novels and comics remember on their own whether they are turned or scrolled.
+  bool _scrolls = false;
+  String get _modeKey => 'design.reader.scroll.${_comic ? 'comic' : 'novel'}';
+
+  /// From right to left is only for pages that turn.
+  bool get _rightToLeft => !_scrolls && _reader?.readDirection == ReadDirection.rtl;
   bool get _comic => _reader?.bookType == BookType.comic;
 
   @override
@@ -103,8 +110,10 @@ class _ReaderPageState extends State<ReaderPage> {
         setState(() => _loading = progress);
       }
       final reader = await StorageService.service.getEbookReader(_book.source);
+      _reader = reader;
+      final scrolls = await storage.read(key: _modeKey) == 'true';
       if (!mounted) return;
-      setState(() => _reader = reader);
+      setState(() => _scrolls = scrolls);
       await _layOut();
     } catch (error) {
       if (mounted) setState(() => _error = error);
@@ -166,6 +175,33 @@ class _ReaderPageState extends State<ReaderPage> {
     _resize = Timer(first ? Duration.zero : const Duration(milliseconds: 250), _restyle);
   }
 
+  void _next() => _scrolls ? _scroller.currentState?.step(true) : _turner.currentState?.next();
+  void _previous() => _scrolls ? _scroller.currentState?.step(false) : _turner.currentState?.previous();
+
+  /// For the slider and the chapters.
+  void _goTo(int page) {
+    _turn(page);
+    if (_scrolls) _scroller.currentState?.jump(_comic ? _page - 1 : _layout!.startOf(_page));
+  }
+
+  /// While a book is scrolled. Comics scroll by pictures, novels by paragraphs.
+  void _scrolled(int item, {required bool atEnd, required bool settled}) {
+    final layout = _layout!;
+    final position = _comic ? layout.startOf(item + 1) : item;
+    final page = atEnd ? layout.pages.length : layout.pageAt(position);
+    _position = position;
+    if (page != _page) setState(() => _page = page);
+    if (settled) {
+      AppScope.read(context).savePosition(_book, atEnd ? layout.elementCount : position, layout.elementCount);
+    }
+  }
+
+  void _setMode(bool scrolls) {
+    if (scrolls == _scrolls) return;
+    storage.write(key: _modeKey, value: '$scrolls');
+    setState(() => _scrolls = scrolls);
+  }
+
   void _turn(int page) {
     final layout = _layout!;
     final target = page.clamp(1, layout.pages.length);
@@ -222,7 +258,7 @@ class _ReaderPageState extends State<ReaderPage> {
               trailing: Text('${chapter.page}'),
               onTap: () {
                 Navigator.pop(sheet);
-                _turn(chapter.page);
+                _goTo(chapter.page);
               },
             ),
           const SizedBox(height: 16),
@@ -250,6 +286,20 @@ class _ReaderPageState extends State<ReaderPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(l.readingMode, style: text.titleSmall),
+                  const SizedBox(height: 10),
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(value: false, icon: const Icon(Icons.auto_stories_outlined), label: Text(l.turnPages)),
+                      ButtonSegment(value: true, icon: const Icon(Icons.swap_vert), label: Text(l.scrollText)),
+                    ],
+                    selected: {_scrolls},
+                    onSelectionChanged: (choice) {
+                      _setMode(choice.single);
+                      refresh(() {});
+                    },
+                  ),
+                  const SizedBox(height: 20),
                   Text(l.paper, style: text.titleSmall),
                   const SizedBox(height: 10),
                   Row(
@@ -358,17 +408,76 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  bool get _isSpread => MediaQuery.sizeOf(context).width >= _spreadWidth;
+  /// Everything of the book below each other: the pictures of a comic, the paragraphs of a novel.
+  Widget _column(Pagination layout) {
+    final height = _size!.height;
+    if (_comic) {
+      return ScrollReader(
+        key: _scroller,
+        start: _page - 1,
+        count: layout.pages.length,
+        maxWidth: 900,
+        line: .33,
+        onItem: _scrolled,
+        onTap: () => setState(() => _bars = !_bars),
+        builder: (context, index) {
+          if (_pictureOf(index + 1) case final picture?) {
+            return picture.renderInColumn(fill: true, aspect: _aspectOf(index + 1));
+          }
+          return DefaultTextStyle(
+            style: _textStyle,
+            child: Column(children: [for (final element in layout.pages[index]) element.render()]),
+          );
+        },
+      );
+    }
+    final elements = [for (final page in layout.pages) ...page];
+    final chapters = {for (final chapter in layout.chapters) layout.startOf(chapter.page)};
+    return ScrollReader(
+      key: _scroller,
+      start: _position!,
+      count: elements.length,
+      maxWidth: 720,
+      onItem: _scrolled,
+      onTap: () => setState(() => _bars = !_bars),
+      builder: (context, index) => DefaultTextStyle(
+        style: _textStyle,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            _padding.left,
+            // a chapter starts after a gap
+            index > 0 && chapters.contains(index) ? height * .18 : 0,
+            _padding.right,
+            index == elements.length - 1 ? 40 : 0,
+          ),
+          child: switch (elements[index]) {
+            final ImageContent picture => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: picture.renderInColumn(maxHeight: height * .9),
+            ),
+            final element => element.render(),
+          },
+        ),
+      ),
+    );
+  }
+
+  bool get _isSpread => !_scrolls && MediaQuery.sizeOf(context).width >= _spreadWidth;
 
   Widget _content(BuildContext context) {
     final l = context.l10n;
     if (_error case final error?) return ErrorPanel(error: error, onRetry: _open);
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: _comic ? double.infinity : (_isSpread ? 1240 : 720)),
+        constraints: BoxConstraints(maxWidth: _comic || _scrolls ? double.infinity : (_isSpread ? 1240 : 720)),
         child: LayoutBuilder(
           builder: (context, box) {
-            _sized(Size(_isSpread ? box.maxWidth / 2 : box.maxWidth, box.maxHeight));
+            final width = _isSpread
+                ? box.maxWidth / 2
+                : _scrolls && !_comic
+                ? box.maxWidth.clamp(0.0, 720.0)
+                : box.maxWidth;
+            _sized(Size(width, box.maxHeight));
             final layout = _layout;
             // after a change of the size the old pages do not fit
             if (layout == null || _laidOut != _size) {
@@ -383,6 +492,7 @@ class _ReaderPageState extends State<ReaderPage> {
                 ),
               );
             }
+            if (_scrolls) return KeyedSubtree(key: ObjectKey(layout), child: _column(layout));
             return PageTurner(
               key: _turner,
               page: _page,
@@ -436,7 +546,7 @@ class _ReaderPageState extends State<ReaderPage> {
     );
     final controls = Row(
       children: [
-        button(l.previousPage, Icons.chevron_left, _page > 1 ? () => _turner.currentState?.previous() : null),
+        button(l.previousPage, _scrolls ? Icons.expand_less : Icons.chevron_left, _scrolls || _page > 1 ? _previous : null),
         Expanded(
           child: Slider(
             value: _page.toDouble().clamp(1, count < 1 ? 1 : count.toDouble()),
@@ -445,11 +555,11 @@ class _ReaderPageState extends State<ReaderPage> {
             activeColor: paper == Paper.dark ? Brand.shadow2 : Brand.highlight,
             inactiveColor: ink.withValues(alpha: .2),
             semanticFormatterCallback: (value) => l.pageOf(value.round(), count),
-            onChanged: count < 2 ? null : (value) => _turn(value.round()),
+            onChanged: count < 2 ? null : (value) => _goTo(value.round()),
           ),
         ),
         Text(count == 0 ? '' : '$_page / $count', textDirection: TextDirection.ltr, style: TextStyle(color: ink, fontSize: 13)),
-        button(l.nextPage, Icons.chevron_right, _page < count ? () => _turner.currentState?.next() : null),
+        button(l.nextPage, _scrolls ? Icons.expand_more : Icons.chevron_right, _scrolls || _page < count ? _next : null),
       ],
     );
     // the bar runs like the book: arrows, slider and all
@@ -468,10 +578,15 @@ class _ReaderPageState extends State<ReaderPage> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-            _rightToLeft ? _turner.currentState?.previous() : _turner.currentState?.next(),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-            _rightToLeft ? _turner.currentState?.next() : _turner.currentState?.previous(),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _rightToLeft ? _previous() : _next(),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _rightToLeft ? _next() : _previous(),
+        const SingleActivator(LogicalKeyboardKey.pageDown): _next,
+        const SingleActivator(LogicalKeyboardKey.pageUp): _previous,
+        const SingleActivator(LogicalKeyboardKey.space): _next,
+        if (_scrolls) ...{
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () => _scroller.currentState?.move(120),
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () => _scroller.currentState?.move(-120),
+        },
         const SingleActivator(LogicalKeyboardKey.escape): _close,
       },
       child: Focus(
