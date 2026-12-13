@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/exceptions/io/ebook_read.dart';
 import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
 import '../../../cache/storage.dart';
@@ -10,7 +11,7 @@ import '../../../services/client.dart';
 import '../../../services/storage/storage.dart';
 import '../../../vendors/local/model/book.dart';
 
-class LocalLibrary implements Library {
+class LocalLibrary with UnsupportedLibrary implements Library {
   LocalLibrary(this.name, this.path);
 
   @override
@@ -57,24 +58,9 @@ class LocalLibrary implements Library {
   int get id => throw UnimplementedError();
 
   @override
-  void renewMetadata() {
-    // TODO: implement renewMetadata
-  }
-
-  @override
-  void scan() {
-    // TODO: implement scan
-  }
-
-  @override
   Future<List<Series>> series() {
     // TODO: implement series
     throw UnimplementedError();
-  }
-
-  @override
-  void update() {
-    // TODO: implement update
   }
 
   Future<Map<String, dynamic>> get _ebooksList async => jsonDecode(await storage.read(key: ebookListKey) ?? '{}');
@@ -150,9 +136,19 @@ class LocalLibrary implements Library {
   }
 
   @override
-  KuebikoUpload upload(String filename, BookMeta meta, Stream<List<int>> fileContent, int fileLength) {
+  KuebikoUpload upload(String filename, BookMeta? meta, Stream<List<int>> fileContent, int fileLength, {BookHints? hints, AutoMerge autoMerge = AutoMerge.ignore}) {
     StreamController<double> progress = StreamController<double>();
-    Future<LocalBook> book = _storeEbook(filename, meta, fileContent, fileLength, progress);
+    Future<LocalBook> book = _storeEbook(
+        filename,
+        meta ?? BookMeta(
+            name: filename,
+            volNumber: 1,
+            releaseDate: DateTime.now(),
+            author: 'Unknown Author',
+            language: 'und',
+            maxPage: 0
+        ),
+        fileContent, fileLength, progress);
     return KuebikoUpload(progress.stream, book);
   }
 }

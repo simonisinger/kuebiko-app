@@ -63,7 +63,6 @@ class SetupService {
         adminUsername,
         adminPassword
     );
-    config = client.getConfig();
-    ClientService.service.setupClient(config, localName);
+    await ClientService.service.addClient(client, localName);
   }
 }

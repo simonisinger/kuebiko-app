@@ -77,8 +77,9 @@ class EpubReader implements Reader {
       if (element.contentElement.attributes['style'] != null && element.contentElement.attributes['style']!.isNotEmpty) {
         List<String> inlineStylesRaw = element.contentElement.attributes['style']!.split(';');
         List<CssProperty> inlineStyles = inlineStylesRaw
-            .where((String inlineStyleRaw) => inlineStyleRaw.isNotEmpty)
             .map((String inlineStyle) => inlineStyle.trim().split(':'))
+            // "color: red; " ends with an empty declaration
+            .where((List<String> inlineStyle) => inlineStyle.length > 1)
             .map((List<String> inlineStyleList) => CssProperty(inlineStyleList[0], inlineStyleList[1]))
             .toList();
         for (CssProperty inlineStyle in inlineStyles) {

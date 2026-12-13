@@ -17,7 +17,6 @@ class ImageContent extends ContentElement {
   @override
   Widget render() {
     return Padding(
-        key: key,
         padding: fullSize
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(vertical: 10),

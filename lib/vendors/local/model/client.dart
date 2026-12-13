@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/vendors/local/model/library.dart';
 import 'package:kuebiko_web_client/vendors/local/model/user.dart';
 import 'package:path_provider/path_provider.dart';
@@ -9,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../cache/storage.dart';
 import 'package:path/path.dart' as p;
 
-class LocalClient implements Client {
+class LocalClient with UnsupportedClient implements Client {
 
   final String name;
   final LocalUser user = LocalUser();
@@ -38,18 +39,6 @@ class LocalClient implements Client {
 
     await storage.write(key: librariesListKey, value: jsonEncode(libraryNames));
     return library;
-  }
-
-  @override
-  Future<Series> createSeries({required String name, required String author, required String description, required int numberOfVolumes, required String publisher, required String language, required String genre, required int ageRating, required String type, required List<String> locked}) {
-    // TODO: implement createSeries
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<User> createUser(String email, String name, String password, List<String> role, String anilistName, String anilistToken) {
-    // no need
-    throw UnimplementedError();
   }
 
   @override
@@ -90,8 +79,8 @@ class LocalClient implements Client {
   }
 
   @override
-  Future<List<String>> getFolderContent(String path) async {
-    return (await Directory(path).list(recursive: true).toList())
+  Future<List<String>> getFolderContent([String? path]) async {
+    return (await Directory(path!).list(recursive: true).toList())
         .map((file) => p.basename(file.path))
         .toList();
   }
@@ -117,16 +106,6 @@ class LocalClient implements Client {
 
   @override
   Future<List<User>> getUsers() async => [user];
-
-  @override
-  void renewMetadataAll() {
-    // TODO: implement renewMetadataAll
-  }
-
-  @override
-  void scanAll() {
-    // TODO: implement scanAll
-  }
 
   @override
   Future<String> status() async => 'Running';

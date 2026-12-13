@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart';
-import 'package:kuebiko_client/kuebiko_client.dart';
+import 'package:kuebiko_client/kuebiko_client.dart' hide BookType;
 
 import '../../cache/storage.dart';
 import '../../enum/book_type.dart';

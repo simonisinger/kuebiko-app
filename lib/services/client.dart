@@ -1,15 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:event/event.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:version/version.dart';
 
 import '../../vendors/j-novel-club/http_client.dart';
 import '../../vendors/j-novel-club/model/client.dart';
 import '../../vendors/tiger-translations/model/client.dart';
 import '../../cache/storage.dart';
+import 'storage/storage.dart';
 import '../../vendors/local/model/client.dart';
 
 enum ClientFeature {
@@ -29,13 +28,16 @@ enum ClientFeature {
 
 Event clientsLoaded = Event();
 class ClientService {
-  static final ClientService service = ClientService();
+  static ClientService service = ClientService();
   final Map<String, Client> _clients = {};
   Client? selectedClient;
   Library? selectedLibrary;
 
+  /// Completes once the stored clients are loaded.
+  late final Future<void> ready = _initClients();
+
   ClientService() {
-    _initClients();
+    ready;
   }
 
   final Map<Type, Set<Enum>> featureSet = {
@@ -86,18 +88,6 @@ class ClientService {
     return jsonHosts;
   }
 
-  Future<void> setupClient(KuebikoConfig config, String localName) async {
-    if (_clients.keys.contains(localName)) {
-      return;
-    }
-    await storage.write(key: _getClientKey(localName), value: jsonEncode({
-      'apiKey': config.apiKey,
-      'deviceName': config.deviceName,
-      'name': localName
-    }));
-    await _saveLocalNames();
-  }
-
   Future<void> _saveLocalNames() async {
     await storage.write(key: _clientIndexKey, value: jsonEncode(_clients.keys.toList()));
   }
@@ -138,8 +128,7 @@ class ClientService {
       throw Exception('clientname already used');
     }
 
-    Directory baseDirectory = await getApplicationDocumentsDirectory();
-    Directory('${baseDirectory.path}/$localName').createSync();
+    await StorageService.service.files.createFolder(localName);
 
     Map<String, dynamic> data = _getClientSpecificData(client);
     data['type'] = className;

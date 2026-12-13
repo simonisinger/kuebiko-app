@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/cache/storage.dart';
 import 'package:kuebiko_web_client/pages/reader/progress_mixin.dart';
 import 'package:kuebiko_web_client/services/client.dart';
 
-class LocalUser implements User {
+class LocalUser with UnsupportedUser implements User {
   @override
   Future<void> delete(String password) {
     // wont be implemented
@@ -46,11 +47,6 @@ class LocalUser implements User {
       }
     }
     return statusBooks;
-  }
-
-  @override
-  void tokenDelete(int tokenId) {
-    // no token needed
   }
 
   @override

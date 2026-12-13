@@ -1,7 +1,8 @@
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/vendors/j-novel-club/http_client.dart';
 
-class JNovelClubUser implements User {
+class JNovelClubUser with UnsupportedUser implements User {
   final String _id;
   final String _email;
   final String _nickname;
@@ -47,11 +48,6 @@ class JNovelClubUser implements User {
   @override
   Future<List<Book>> readingBooks() async {
     return [];
-  }
-
-  @override
-  void tokenDelete(int tokenId) {
-    // TODO: implement tokenDelete
   }
 
   @override

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:get_it/get_it.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/services/reader/reader_cache.dart';
 import 'package:kuebiko_web_client/cache/storage.dart';
 import 'package:kuebiko_web_client/pages/reader/progress_mixin.dart';
@@ -12,7 +13,7 @@ import 'package:kuebiko_web_client/vendors/local/model/library.dart';
 
 import '../../../services/client.dart';
 
-class LocalBook implements Book {
+class LocalBook with UnsupportedBook implements Book {
   LocalBook(this.name, this.library, this.id);
 
   String get metadataKey => 'local.${ClientService.service.getCurrentLocalName()}.${library.name}.$id';
@@ -25,19 +26,7 @@ class LocalBook implements Book {
   final Library library;
 
   @override
-  Future<String> convert(Formats format) {
-    // no need at them moment
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<String> convertStatus(String convertId) {
-    // no need at the moment
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Uint8List> cover() {
+  Future<Uint8List> cover({int? maxWidth, int? maxHeight}) {
     // TODO: implement cover
     throw UnimplementedError();
   }
@@ -62,7 +51,7 @@ class LocalBook implements Book {
   }
 
   @override
-  Future<KuebikoDownload> download(Formats format) {
+  Future<KuebikoDownload> download([Formats? format]) {
     // wont be implemented
     throw UnimplementedError();
   }
@@ -94,11 +83,6 @@ class LocalBook implements Book {
         "type": null
       };
     }
-  }
-
-  @override
-  void renewMetadata() {
-    // TODO: implement renewMetadata
   }
 
   @override

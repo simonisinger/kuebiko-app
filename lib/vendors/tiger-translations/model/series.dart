@@ -1,11 +1,12 @@
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 import '../http_client.dart';
 import 'book.dart';
 import 'chapter.dart';
 import 'client.dart';
 
-class TigerTranslationsSeries implements Series {
+class TigerTranslationsSeries with UnsupportedSeries implements Series {
   static const int chaptersPerBook = 50;
 
   final int categoryId;

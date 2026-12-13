@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -13,6 +14,7 @@ import '../../services/client.dart';
 import '../../services/ebook/ebook.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'file_store.dart';
 import '../ebook/epub_reader.dart';
 import '../ebook/html_reader.dart';
 import '../ebook/reader_interface.dart';
@@ -24,38 +26,47 @@ class StorageService {
   String get libraryEbookCacheKey => 'libraries.${ClientService.service.getCurrentLocalName()}.${ClientService.service.selectedLibrary!.name}.ebooks';
   String libraryEbookMetadataCacheKey(Book book) => 'libraries.${ClientService.service.getCurrentLocalName()}.${ClientService.service.selectedLibrary!.name}.${book.id}.metadata';
 
-  Future<String> generatePath(Book book) async {
-    Directory baseDirectory = await getApplicationDocumentsDirectory();
+  /// Downloaded books; a device keeps them as files, a browser only while the page is open.
+  final FileStore files;
+
+  StorageService({FileStore? files}) : files = files ?? createFileStore();
+
+  String fileName(Book book) {
     String localName = ClientService.service.getCurrentLocalName()!;
     String extension = book is HtmlBook ? 'html' : 'epub';
-    return '${baseDirectory.path}/$localName-${book.id}.$extension';
+    return '$localName-${book.id}.$extension';
   }
 
-  Future<bool> ebookIsDownloaded(Book book) async {
-    String path = await generatePath(book);
-    File ebookFile = File(path);
-    return ebookFile.existsSync();
+  /// Path of the file on a device, for the books of local libraries.
+  Future<String> generatePath(Book book) async {
+    Directory baseDirectory = await getApplicationDocumentsDirectory();
+    return '${baseDirectory.path}/${fileName(book)}';
   }
 
-  Future<void> deleteEbook(Book book) async {
-    File(await generatePath(book)).deleteSync();
-  }
+  Future<bool> ebookIsDownloaded(Book book) => files.exists(fileName(book));
 
-  Future<KuebikoUpload> uploadEbook(PlatformFile file) async {
+  Future<void> deleteEbook(Book book) => files.delete(fileName(book));
+
+  /// A Kuebiko server reads the metadata of every format itself, so there a file this app cannot
+  /// read is uploaded, too.
+  Future<KuebikoUpload> uploadEbook(PlatformFile file, {Library? library}) async {
+    final Library target = library ?? ClientService.service.selectedLibrary!;
     int? size = await file.length();
     if (size == null) {
       throw EbookReadException();
     }
-    BookMeta? meta = await EbookService.parseEpubMeta(file.name, file.readAsByteStream(), size);
-    if (meta == null) {
+    BookMeta? meta;
+    if (file.name.toLowerCase().endsWith('.epub')) {
+      try {
+        meta = await EbookService.parseEpubMeta(file.name, file.readAsByteStream(), size);
+      } catch (_) {
+        // handled below
+      }
+    }
+    if (meta == null && target is! KuebikoLibrary) {
       throw EbookReadException();
     }
-    return ClientService.service.selectedLibrary!.upload(
-        file.name,
-        meta,
-        file.readAsByteStream(),
-        size
-    );
+    return target.upload(file.name, meta, file.readAsByteStream(), size);
   }
 
   Future<void> writeEbookMetadataCache(Book book, Map<String, dynamic> metadata) async {
@@ -127,22 +138,28 @@ class StorageService {
     }
   }
 
-  Stream<double> downloadEbook(Book book) async* {
-    String path = await generatePath(book);
-    File ebookFile = File(path);
-    if (!(await ebookIsDownloaded(book))) {
-      final KuebikoDownload download = await book.download(Formats.epub);
-      ebookFile.createSync();
-      RandomAccessFile raFile = await ebookFile.open(mode: FileMode.writeOnlyAppend);
-      int lengthCounter = 0;
-      await for (List<int> data in download.stream) {
-        await raFile.writeFrom(data);
-        lengthCounter += data.length;
-        yield lengthCounter / download.length;
+  /// Loads a book onto this device and reports the progress from 0 to 1.
+  Stream<double> downloadEbook(Book book) {
+    final StreamController<double> progress = StreamController();
+
+    Future<void> load() async {
+      if (await ebookIsDownloaded(book)) {
+        throw Exception('ebook already exists');
       }
-    } else {
-      throw Exception('ebook already exists');
+      final KuebikoDownload download = await book.download(Formats.epub);
+      int lengthCounter = 0;
+      await files.write(fileName(book), download.stream.map((data) {
+        lengthCounter += data.length;
+        if (download.length > 0) {
+          progress.add((lengthCounter / download.length).clamp(0.0, 1.0));
+        }
+        return data;
+      }));
+      progress.add(1);
     }
+
+    progress.onListen = () => load().catchError(progress.addError).whenComplete(progress.close);
+    return progress.stream;
   }
 
   Future<Uint8List> getCover(Book book) async {
@@ -155,21 +172,18 @@ class StorageService {
   }
 
   Future<epubx.EpubBookRef> _getRawEpubObject(Book book) async {
-    String path = await generatePath(book);
-    File ebookFile = File(path);
-
     if (!(await ebookIsDownloaded(book))) {
       throw Exception('ebook file doesnt exists');
     }
     return await epubx.EpubReader.openBookStream(
-        ebookFile.openRead(),
-        ebookFile.lengthSync()
+        files.openRead(fileName(book)),
+        await files.length(fileName(book))
     );
   }
 
   Future<Reader> getEbookReader(Book book) async {
     if (book is HtmlBook) {
-      return HtmlReader(await File(await generatePath(book)).readAsString());
+      return HtmlReader(utf8.decode(await files.read(fileName(book))));
     }
     return EpubReader.fromEpubBookRef(await _getRawEpubObject(book));
   }

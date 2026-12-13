@@ -1,5 +1,6 @@
 import 'package:html/parser.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 import '../http_client.dart';
 import 'cache_controller.dart';
@@ -7,7 +8,7 @@ import 'chapter.dart';
 import 'series.dart';
 import 'user.dart';
 
-class TigerTranslationsClient implements Client {
+class TigerTranslationsClient with UnsupportedClient implements Client {
   // categories which are not a novel
   static const Set<String> _excludedCategorySlugs = {
     'news',
@@ -30,12 +31,6 @@ class TigerTranslationsClient implements Client {
   @override
   Future<Library> createLibrary(String name, String path) {
     // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<User> createUser(String email, String name, String password, List<String> role, String anilistName, String anilistToken) {
-    // wont be implemented
     throw UnimplementedError();
   }
 
@@ -120,7 +115,7 @@ class TigerTranslationsClient implements Client {
   }
 
   @override
-  Future<List<String>> getFolderContent(String path) {
+  Future<List<String>> getFolderContent([String? path]) {
     // no support
     throw UnimplementedError();
   }
@@ -144,21 +139,6 @@ class TigerTranslationsClient implements Client {
   Future<List<User>> getUsers() async => [_user];
 
   @override
-  void renewMetadataAll() {
-    // no support
-  }
-
-  @override
-  void scanAll() {
-    // no support
-  }
-
-  @override
   Future<String> status() async => 'Running';
 
-  @override
-  Future<Series> createSeries({required String name, required String author, required String description, required int numberOfVolumes, required String publisher, required String language, required String genre, required int ageRating, required String type, required List<String> locked}) {
-    // no support
-    throw UnimplementedError();
-  }
 }
