@@ -27,11 +27,13 @@ class DeviceFileStore implements FileStore {
     // an interrupted download must not look like a finished one
     final File part = await _file('$name.part');
     try {
-      final IOSink sink = part.openWrite();
+      final RandomAccessFile file = await part.open(mode: FileMode.write);
       try {
-        await sink.addStream(content);
+        await for (final List<int> data in content) {
+          await file.writeFrom(data);
+        }
       } finally {
-        await sink.close();
+        await file.close();
       }
       await part.rename((await _file(name)).path);
     } catch (_) {

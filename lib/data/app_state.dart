@@ -493,7 +493,10 @@ class AppState extends ChangeNotifier {
       final completer = Completer<void>();
       _waiting.add((book, completer));
       _work();
-      return completer.future.whenComplete(() => _loadingDetails.remove(book.id));
+      // without a block the callback would return, and wait for, this future itself
+      return completer.future.whenComplete(() {
+        _loadingDetails.remove(book.id);
+      });
     }();
   }
 

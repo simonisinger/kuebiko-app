@@ -77,7 +77,18 @@ class ClientService {
   final String _clientIndexKey = 'localNames';
 
   bool clientHasFeature(ClientFeature feature)
-    => featureSet[selectedClient.runtimeType]!.contains(feature);
+    => featureSet[_typeOf(selectedClient!)]!.contains(feature);
+
+  static Type _typeOf(Client client) => client is KuebikoClient ? KuebikoClient : client.runtimeType;
+
+  /// The stored name of a kind of client. Names of classes are shortened in a web build.
+  static String _nameOf(Client client) => switch (client) {
+    KuebikoClient() => 'KuebikoClient',
+    LocalClient() => 'LocalClient',
+    JNovelClubClient() => 'JNovelClubClient',
+    TigerTranslationsClient() => 'TigerTranslationsClient',
+    _ => throw ArgumentError('unknown client')
+  };
 
   Future<List<String>> _loadLocalNames() async {
     String? rawHostsJson = await storage.read(key: _clientIndexKey);
@@ -125,7 +136,6 @@ class ClientService {
   String _getClientKey(String localName) => 'clients.$localName'; 
 
   Future<bool> addClient(Client client, String localName) async {
-    String className = client.runtimeType.toString();
     if (_clients.keys.contains(localName)) {
       throw Exception('clientname already used');
     }
@@ -133,7 +143,7 @@ class ClientService {
     await StorageService.service.files.createFolder(localName);
 
     Map<String, dynamic> data = _getClientSpecificData(client);
-    data['type'] = className;
+    data['type'] = _nameOf(client);
 
     _clients.addAll({localName: client});
     await _saveLocalNames();

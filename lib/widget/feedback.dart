@@ -144,7 +144,9 @@ class Loaded<T> extends StatefulWidget {
 class _LoadedState<T> extends State<Loaded<T>> {
   late Future<T> _future = widget.load();
 
-  void _reload() => setState(() => _future = widget.load());
+  void _reload() => setState(() {
+    _future = widget.load();
+  });
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
