@@ -1,15 +1,15 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as image;
 
+import '../../../services/ebook/picture_size.dart';
 import 'content_element.dart';
 
 class ImageContent extends ContentElement {
   final Future<List<int>> Function() _loader;
   final bool fullSize;
   // the image is needed for the height calculation and the rendering, so it is only loaded once
-  late final Future<List<int>> content = _loader().then((data) => _bytes = Uint8List.fromList(data));
+  late final Future<List<int>> content = _loader().then((data) => _bytes = data is Uint8List ? data : Uint8List.fromList(data));
   // known from the second time on, so a page does not flicker when it is turned
   Uint8List? _bytes;
   // set by the page layout so the rendered image matches the measured height
@@ -18,12 +18,7 @@ class ImageContent extends ContentElement {
   ImageContent(this._loader, this.fullSize);
 
   /// The size of the picture in its own pixels.
-  late final Future<Size?> dimensions = content.then((data) {
-    final info = image.findDecoderForData(_bytes!)?.startDecode(_bytes!);
-    return info == null || info.width == 0 || info.height == 0
-        ? null
-        : _dimensions = Size(info.width.toDouble(), info.height.toDouble());
-  });
+  late final Future<Size?> dimensions = content.then((_) => _dimensions = readPictureSize(_bytes!));
   Size? _dimensions;
 
   /// Width by height of the picture.

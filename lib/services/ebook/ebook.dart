@@ -1,9 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
-import 'package:flutter/material.dart' show BoxConstraints, InlineSpan, TextDirection, TextScaler, TextSpan, TextStyle;
+import 'package:flutter/material.dart' show BoxConstraints, InlineSpan, Size, TextDirection, TextScaler, TextSpan, TextStyle;
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:image/image.dart' as image;
 import 'package:kuebiko_client/kuebiko_client.dart';
 import 'package:path/path.dart' as p;
 
@@ -94,15 +91,13 @@ final class EbookService {
     for (ContentElement element in elements) {
       switch (element) {
         case ImageContent imageContent:
-          image.Image imageObject = image.decodeImage(
-              Uint8List.fromList(await imageContent.content)
-          )!;
+          // a file that is no picture takes the room of an error message
+          final Size size = await imageContent.dimensions ?? Size(maxWidth, textHorizontalPadding);
           double padding = imageContent.fullSize ? 0 : imageVerticalPadding;
           double maxImageHeight = maxHeight - padding;
-          double height = imageObject.height.toDouble();
-          if (imageObject.width > maxWidth) {
-            double multiplication = imageObject.height / imageObject.width;
-            height = maxWidth * multiplication;
+          double height = size.height;
+          if (size.width > maxWidth) {
+            height = maxWidth * size.height / size.width;
           }
           if (maxImageHeight < height) {
             height = maxImageHeight;

@@ -28,6 +28,7 @@ import 'package:path/path.dart' as p;
 class EpubReader implements Reader {
   late final epubx.EpubBookRef _book;
   late final List<EpubRawContentElement> rawElements;
+  late final Map<dom.Element, EpubRawContentElement> _rawOf;
 
   static Future<EpubReader> fromEpubBookRef(epubx.EpubBookRef book) async {
     EpubReader epubReader = EpubReader();
@@ -75,6 +76,12 @@ class EpubReader implements Reader {
     Map<String, CssParser> cssFiles = await _parseCssFiles();
     _EpubReaderTmpDataStorage elements = await _getHtmlElements(cssFiles);
 
+    // looked up for every match of every rule, so a search through the whole book would be slow
+    _rawOf = {
+      for (final list in elements.elements.values)
+        for (final element in list) element.contentElement: element,
+    };
+
     // parse each css file
     cssFiles.forEach((cssFilename, cssFile) {
       for (CssRule cssRule in cssFile.rules) {
@@ -92,12 +99,8 @@ class EpubReader implements Reader {
           }
           // match the elements to the css rules
           for (dom.Element selectedElement in selectedElements) {
-            EpubRawContentElement rawContentElement;
-            try {
-              rawContentElement = elements.elements[cssFilename]!.firstWhere((element) => selectedElement == element.contentElement);
-            } catch (e) {
-              continue;
-            }
+            final EpubRawContentElement? rawContentElement = _rawOf[selectedElement];
+            if (rawContentElement == null) continue;
             _addCssPropertyToRawContent(rawContentElement, cssRule.properties);
           }
         }
@@ -180,7 +183,7 @@ class EpubReader implements Reader {
                 dom.Element spanElement = spanElements[int.tryParse(match.group(1)!)!];
                 text = spanElement.text;
 
-                List<CssProperty> rules = rawElements.firstWhere((element) => element.contentElement == spanElement).rules;
+                List<CssProperty> rules = _rawOf[spanElement]!.rules;
                 // detect and override the default css rules
                 if (spanElement.attributes['style'] != null) {
                   List<CssProperty> localProperties = CssParser().parsePropertiesString(spanElement.attributes['style']!);
@@ -242,7 +245,7 @@ class EpubReader implements Reader {
             fullSize = true;
           }
 
-          results[rawContentElement.chapter]![rawContentElement.fileName]!.add(ImageContent(image.readContent, fullSize));
+          results[rawContentElement.chapter]![rawContentElement.fileName]!.add(ImageContent(() async => image.getContentFileEntry().content, fullSize));
       }
     }
     // Thinking about refactor the result type and removing the filename because possible wrong order during rendering
@@ -355,10 +358,20 @@ class EpubReader implements Reader {
     }
   }
 
+  /// On Windows the library writes the paths of the chapters with `\`, which are in no manifest.
+  static void _useSlashes(List<epubx.EpubNavigationPoint> points) {
+    for (final point in points) {
+      final content = point.Content;
+      content?.Source = content.Source?.replaceAll(r'\', '/');
+      _useSlashes(point.ChildNavigationPoints ?? const []);
+    }
+  }
+
   Future<_EpubReaderTmpDataStorage> _getHtmlElements(Map<String, CssParser> cssFiles) async {
     Map<String,List<EpubRawContentElement>> elements = {};
     Map<String, List<dom.Document>> documents = {};
 
+    _useSlashes(_book.Schema?.Navigation?.NavMap?.Points ?? const []);
     List<epubx.EpubChapterRef> chapters = await _book.getChapters();
     String chapter = chapters.first.Title!;
 
@@ -378,7 +391,7 @@ class EpubReader implements Reader {
       List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,image,span,hr,em');
       String stylesheetName = '';
       if (document.querySelector('link[rel="stylesheet"]') != null) {
-        stylesheetName = p.normalize(
+        stylesheetName = p.posix.normalize(
             document.querySelector('link[rel="stylesheet"]')!
                 .attributes['href']!
                 .replaceAll('../', '')
