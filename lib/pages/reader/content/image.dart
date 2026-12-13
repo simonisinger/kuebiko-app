@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as image;
 
 import 'content_element.dart';
 
@@ -16,13 +17,33 @@ class ImageContent extends ContentElement {
 
   ImageContent(this._loader, this.fullSize);
 
+  /// Width by height of the picture.
+  late final Future<double?> aspect = content.then((data) {
+    final info = image.findDecoderForData(_bytes!)?.startDecode(_bytes!);
+    return info == null || info.height == 0 ? null : info.width / info.height;
+  });
+
+  /// The picture as a whole page, without a margin.
+  Widget renderPage() => _picture((bytes) => Image.memory(bytes, gaplessPlayback: true, fit: BoxFit.contain));
+
   @override
   Widget render() {
     return Padding(
         padding: fullSize
             ? EdgeInsets.zero
             : const EdgeInsets.symmetric(vertical: 10),
-        child: FutureBuilder(
+        child: _picture((bytes) {
+          final Widget picture = Image.memory(bytes, gaplessPlayback: true);
+          return maxHeight == null ? picture : ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight!),
+            child: picture,
+          );
+        })
+    );
+  }
+
+  Widget _picture(Widget Function(Uint8List bytes) show) {
+    return FutureBuilder(
             future: content,
             initialData: _bytes,
             builder: (context, snapshot) {
@@ -36,17 +57,9 @@ class ImageContent extends ContentElement {
                   if (snapshot.hasError) {
                     return Text(snapshot.error.toString());
                   }
-                  Widget image = Image.memory(_bytes!, gaplessPlayback: true);
-                  if (maxHeight != null) {
-                    image = ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: maxHeight!),
-                      child: image,
-                    );
-                  }
-                  return image;
+                  return show(_bytes!);
               }
             }
-        )
     );
   }
 }

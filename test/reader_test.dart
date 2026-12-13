@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuebiko_web_client/data/app_state.dart';
+import 'package:kuebiko_web_client/enum/page_side.dart';
+import 'package:kuebiko_web_client/services/ebook/page_sides.dart';
 import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/storage/storage.dart';
 import 'package:kuebiko_web_client/widget/reader/page_turner.dart';
@@ -15,13 +17,18 @@ void main() {
   late FakeServer server;
   late AppState state;
 
-  Future<void> read(WidgetTester tester, {int page = 0, Size size = const Size(375, 760)}) async {
+  Future<void> read(
+    WidgetTester tester, {
+    int page = 0,
+    Size size = const Size(375, 760),
+    String file = 'novel',
+  }) async {
     server = FakeServer();
     server.books[1].page = page;
     state = await openApp(tester, '/', server: server, size: size);
     // unpacking the file is real work, outside of the time of the test
     await tester.runAsync(() async {
-      await StorageService.service.files.write('home-2.epub', File('test/assets/novel.epub').openRead());
+      await StorageService.service.files.write('home-2.epub', File('test/assets/$file.epub').openRead());
     });
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(appFor(state, '/read/2'));
@@ -124,6 +131,69 @@ void main() {
     await state.load();
     await settle(tester);
     expect(server.books[1].page, greaterThan(0));
+  });
+
+  testWidgets('the bar of a manga runs from right to left', (tester) async {
+    await read(tester, file: 'manga');
+    expect(turner(tester).rightToLeft, isTrue);
+    final next = find.byTooltip('Nächste Seite'), previous = find.byTooltip('Vorige Seite');
+    expect(tester.getCenter(next).dx, lessThan(tester.getCenter(previous).dx));
+    await tap(tester, next);
+    expect(turner(tester).page, 2);
+    expect(find.text('2 / 12'), findsOneWidget);
+    await tap(tester, previous);
+    expect(turner(tester).page, 1);
+    // the slider grows to the left, too
+    await tester.drag(find.byType(Slider), const Offset(-500, 0));
+    await settle(tester);
+    expect(turner(tester).page, 12);
+  });
+
+  testWidgets('only the picture of a manga turns, not what is around it', (tester) async {
+    await read(tester, file: 'manga');
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.tapAt(const Offset(20, 380));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    final leaf = find.descendant(of: find.byType(PageTurner), matching: find.byType(ClipPath)).first;
+    final size = tester.getSize(leaf);
+    expect(size.width / size.height, closeTo(420 / 600, .01));
+    expect(size.height, lessThan(tester.getSize(find.byType(PageTurner)).height));
+    await settle(tester);
+  });
+
+  testWidgets('a manga on a computer lies as its metadata tell', (tester) async {
+    await read(tester, file: 'manga', size: const Size(1200, 800));
+    // cover in the center, then pairs that start on the right
+    for (final (page, pictures) in const [(1, 1), (2, 2), (4, 2), (6, 2), (8, 2), (10, 2), (12, 1)]) {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(turner(tester).page, page);
+      expect(find.descendant(of: find.byType(PageTurner), matching: find.byType(Image)), findsNWidgets(pictures));
+      await tester.tapAt(const Offset(30, 380));
+      await settle(tester);
+    }
+  });
+
+  test('the arrangement in a package file', () {
+    String book(String meta, List<String> rules) =>
+        '<package xmlns="http://www.idpf.org/2007/opf"><metadata>$meta</metadata><manifest>'
+        '${[for (final (i, _) in rules.indexed) '<item id="p$i" href="$i.xhtml"/>'].join()}</manifest><spine>'
+        '${[for (final (i, rule) in rules.indexed) '<itemref idref="p$i" properties="$rule"/>'].join()}</spine></package>';
+    expect(readPageSides(book('', ['rendition:page-spread-center', 'page-spread-right', 'x rendition:page-spread-left', ''])), {
+      '0.xhtml': PageSide.center,
+      '1.xhtml': PageSide.right,
+      '2.xhtml': PageSide.left,
+    });
+    expect(
+      readPageSides(book('<meta property="rendition:spread">none</meta>', ['page-spread-left', ''])).values,
+      everyElement(PageSide.center),
+    );
   });
 
   test('positions and pages of the server', () {

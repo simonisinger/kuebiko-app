@@ -18,6 +18,8 @@ import '../services/storage/storage.dart';
 import '../theme/kuebiko_theme.dart';
 import '../widget/feedback.dart';
 import '../widget/reader/page_turner.dart';
+import 'reader/content/image.dart';
+import 'reader/content/single_part_paragraph.dart';
 
 enum Paper {
   cream(Brand.background, Brand.font),
@@ -60,6 +62,9 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// The first element on the page. It stays when the layout changes.
   int? _position;
+
+  /// Width by height of the pages of a comic, as far as they were loaded.
+  final Map<int, double> _aspects = {};
 
   bool _bars = true;
   Paper? _paper;
@@ -146,6 +151,7 @@ class _ReaderPageState extends State<ReaderPage> {
         _position = position;
         _page = layout.pageAt(position!);
       });
+      _measurePages();
     } catch (error) {
       if (mounted && run == _run) setState(() => _error = error);
     }
@@ -169,7 +175,32 @@ class _ReaderPageState extends State<ReaderPage> {
       _position = layout.startOf(target);
     });
     AppScope.read(context).savePosition(_book, position, layout.elementCount);
+    _measurePages();
   }
+
+  /// The picture of a page of a comic; some files have empty paragraphs around it.
+  ImageContent? _pictureOf(int page) {
+    final content = _layout!.pages[page - 1].where((e) => !(e is SinglePartParagraph && e.text.trim().isEmpty));
+    return content.length == 1 && content.first is ImageContent ? content.first as ImageContent : null;
+  }
+
+  /// Loads the pages around the current one before they are turned to.
+  Future<void> _measurePages() async {
+    final layout = _layout;
+    if (!_comic || layout == null) return;
+    final center = _page;
+    for (final distance in const [0, 1, -1, 2, 3, -2, -3, 4, 5]) {
+      final page = center + distance;
+      if (page < 1 || page > layout.pages.length || _aspects.containsKey(page)) continue;
+      final aspect = await _pictureOf(page)?.aspect.catchError((_) => null);
+      if (!mounted || _layout != layout) return;
+      if (aspect != null && aspect > 0) setState(() => _aspects[page] = aspect);
+      if (_page != center) return; // turned meanwhile, which started this again
+    }
+  }
+
+  /// Most pages of a comic have the same shape, so a known one stands for those still loading.
+  double _aspectOf(int page) => _aspects[page] ?? _aspects.values.firstOrNull ?? .7;
 
   void _close() => context.canPop() ? context.pop() : context.go('/book/${_book.id}');
 
@@ -304,15 +335,12 @@ class _ReaderPageState extends State<ReaderPage> {
   Widget _pageWidget(BuildContext context, int page) {
     final elements = _layout!.pages[page - 1];
     if (_comic) {
-      // two pages of a spread meet in the middle
-      final alignment = !_isSpread
-          ? Alignment.center
-          : page.isOdd == _rightToLeft
-          ? Alignment.centerLeft
-          : Alignment.centerRight;
-      return Align(
-        alignment: alignment,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [for (final e in elements) Flexible(child: e.render())]),
+      if (_pictureOf(page) case final picture?) return SizedBox.expand(child: picture.renderPage());
+      return DefaultTextStyle(
+        style: _textStyle.copyWith(color: Paper.white.ink),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [for (final e in elements) Flexible(child: e.render())]),
+        ),
       );
     }
     return DefaultTextStyle(
@@ -361,7 +389,9 @@ class _ReaderPageState extends State<ReaderPage> {
               pageCount: layout.pages.length,
               spread: _isSpread,
               rightToLeft: _rightToLeft,
-              paper: _paper!.ground,
+              paper: _comic ? Colors.white : _paper!.ground,
+              aspectOf: _comic ? _aspectOf : null,
+              sideOf: (page) => layout.sides[page],
               onPage: _turn,
               onTapMiddle: () => setState(() => _bars = !_bars),
               builder: _pageWidget,
@@ -379,7 +409,6 @@ class _ReaderPageState extends State<ReaderPage> {
     final ink = paper.ink;
     final layout = _layout;
     final count = layout?.pages.length ?? 0;
-    final turner = _turner.currentState;
 
     Widget button(String label, IconData icon, VoidCallback? onPressed) => IconButton(
       tooltip: label,
@@ -405,9 +434,9 @@ class _ReaderPageState extends State<ReaderPage> {
         button(l.appearance, Icons.text_fields, layout == null ? null : _showLook),
       ],
     );
-    final bottom = Row(
+    final controls = Row(
       children: [
-        button(l.previousPage, Icons.chevron_left, _page > 1 ? () => turner?.previous() : null),
+        button(l.previousPage, Icons.chevron_left, _page > 1 ? () => _turner.currentState?.previous() : null),
         Expanded(
           child: Slider(
             value: _page.toDouble().clamp(1, count < 1 ? 1 : count.toDouble()),
@@ -419,9 +448,14 @@ class _ReaderPageState extends State<ReaderPage> {
             onChanged: count < 2 ? null : (value) => _turn(value.round()),
           ),
         ),
-        Text(count == 0 ? '' : '$_page / $count', style: TextStyle(color: ink, fontSize: 13)),
-        button(l.nextPage, Icons.chevron_right, _page < count ? () => turner?.next() : null),
+        Text(count == 0 ? '' : '$_page / $count', textDirection: TextDirection.ltr, style: TextStyle(color: ink, fontSize: 13)),
+        button(l.nextPage, Icons.chevron_right, _page < count ? () => _turner.currentState?.next() : null),
       ],
+    );
+    // the bar runs like the book: arrows, slider and all
+    final bottom = Directionality(
+      textDirection: _rightToLeft ? TextDirection.rtl : TextDirection.ltr,
+      child: controls,
     );
     Widget bar(Widget child) => AnimatedOpacity(
       duration: const Duration(milliseconds: 160),

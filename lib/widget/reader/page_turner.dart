@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../enum/page_side.dart';
+
 /// Shows pages like a book: the paper curls, follows the finger and shows its back. With [spread]
 /// two pages lie side by side and a leaf turns over the spine.
 ///
@@ -18,7 +20,8 @@ class PageTurner extends StatefulWidget {
     required this.paper,
     this.spread = false,
     this.rightToLeft = false,
-    this.pageAspect,
+    this.aspectOf,
+    this.sideOf,
   });
 
   final int page;
@@ -34,8 +37,13 @@ class PageTurner extends StatefulWidget {
   final bool spread;
   final bool rightToLeft;
 
-  /// Width by height of a page; without it a page takes all the room.
-  final double? pageAspect;
+  /// Width by height of a page, for pages that are pictures. Only the picture is the sheet then: what
+  /// is around it stays where it is. Without it a page takes all the room.
+  final double Function(int page)? aspectOf;
+
+  /// Where a picture lies in a spread. If no page has a side, the first and the last one lie alone,
+  /// like the covers of a closed book.
+  final PageSide? Function(int page)? sideOf;
 
   @override
   State<PageTurner> createState() => PageTurnerState();
@@ -58,15 +66,46 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
   @override
   void didUpdateWidget(PageTurner old) {
     super.didUpdateWidget(old);
+    _spreads = _arrange();
     _page = widget.page;
   }
 
-  int get _step => widget.spread ? 2 : 1;
+  /// What is visible together: one or two pages in the order of reading.
+  late List<List<int>> _spreads = _arrange();
 
-  /// The first visible page. A spread always starts with an odd one, like in a printed book.
-  int get _first => widget.spread ? (_page - 1) ~/ 2 * 2 + 1 : _page;
+  bool get _pictures => widget.aspectOf != null;
 
-  bool _possible(bool forward) => forward ? _first + _step <= widget.pageCount : _first > 1;
+  List<List<int>> _arrange() {
+    final count = widget.pageCount;
+    if (!widget.spread) {
+      return [
+        for (var page = 1; page <= count; page++) [page],
+      ];
+    }
+    final sides = [
+      for (var page = 1; page <= count; page++) _pictures ? widget.sideOf?.call(page) : null,
+    ];
+    if (_pictures && sides.every((side) => side == null)) sides.first = sides.last = PageSide.center;
+    final firstSide = widget.rightToLeft ? PageSide.right : PageSide.left;
+    final result = <List<int>>[];
+    // whether the last spread still has room for its second page
+    var open = false;
+    for (final (index, side) in sides.indexed) {
+      if (open && (side == null || (side != PageSide.center && side != firstSide))) {
+        result.last.add(index + 1);
+        open = false;
+      } else {
+        result.add([index + 1]);
+        open = side == null || side == firstSide;
+      }
+    }
+    return result;
+  }
+
+  /// Index of the visible spread.
+  int get _index => max(0, _spreads.indexWhere((pages) => pages.contains(_page)));
+
+  bool _possible(bool forward) => forward ? _index + 1 < _spreads.length : _index > 0;
 
   @override
   void dispose() {
@@ -102,9 +141,9 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
   bool _completing = false;
 
   void _arrive(bool forward) {
-    final first = _first + (forward ? _step : -_step);
+    final pages = _spreads[(_index + (forward ? 1 : -1)).clamp(0, _spreads.length - 1)];
     // the last spread counts as read to the end
-    _page = first + _step - 1 >= widget.pageCount ? widget.pageCount : max(1, first);
+    _page = pages.last == widget.pageCount ? pages.last : pages.first;
     widget.onPage(_page);
   }
 
@@ -168,14 +207,39 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
     _start((part > .72) != widget.rightToLeft);
   }
 
-  Widget _paperOf(int page) {
-    final empty = page < 1 || page > widget.pageCount;
-    Widget content = ColoredBox(
-      color: widget.paper,
-      child: empty ? const SizedBox.expand() : widget.builder(context, page),
-    );
+  /// A picture that has the spread for itself. It lies in the middle, and is the back of the leaf that
+  /// brings it and the front of the one that takes it away.
+  bool _alone(List<int> pages) => widget.spread && _pictures && pages.length == 1;
+
+  /// Where the sheet of a page lies in its half of the book. Both sheets of a spread touch the spine.
+  Rect _sheetOf(int? page, Size leaf, {bool atLeft = false, bool alone = false}) {
+    if (!_pictures || page == null) return Offset.zero & leaf;
+    final aspect = widget.aspectOf!(page);
+    // a drawing over two pages gets the room of two
+    final width = min(leaf.width * (alone ? 2 : 1), leaf.height * aspect);
+    final height = width / aspect;
+    final free = leaf.width - width;
+    final left = !widget.spread ? free / 2 : (atLeft ? free : 0.0);
+    return Rect.fromLTWH(left, (leaf.height - height) / 2, width, height);
+  }
+
+  /// The sheet of a page in a box whose corner is [corner] in its half of the book.
+  Widget _paperOf(int? page, Size leaf, {bool atLeft = false, bool alone = false, Offset corner = Offset.zero}) {
+    if (page == null && _pictures) return const SizedBox.expand();
+    Widget content = page == null ? const SizedBox.expand() : widget.builder(context, page);
     if (widget.rightToLeft) content = Transform.flip(flipX: true, child: content);
-    return RepaintBoundary(child: content);
+    if (widget.spread && _pictures && !alone) {
+      content = CustomPaint(foregroundPainter: _Crease(atRight: atLeft), child: content);
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fromRect(
+          rect: _sheetOf(page, leaf, atLeft: atLeft, alone: alone).shift(-corner),
+          child: RepaintBoundary(key: ValueKey(page), child: ColoredBox(color: widget.paper, child: content)),
+        ),
+      ],
+    );
   }
 
   @override
@@ -184,12 +248,7 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
       builder: (context, box) {
         final size = box.biggest;
         final pages = widget.spread ? 2 : 1;
-        var leaf = Size(size.width / pages, size.height);
-        if (widget.pageAspect case final aspect?) {
-          final width = min(leaf.width, leaf.height * aspect);
-          leaf = Size(width, width / aspect);
-        }
-        _leafWidth = leaf.width;
+        final leaf = Size(size.width / pages, size.height);
         Widget book = ClipRect(
           child: AnimatedBuilder(animation: _turn, builder: (context, _) => _book(leaf)),
         );
@@ -211,13 +270,15 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
 
   Widget _book(Size leaf) {
     final forward = _forward;
-    // the first page on the left (or only) side before the leaf turns
-    final first = forward == false ? _first - _step : _first;
     final spread = widget.spread;
-    final left = spread ? leaf.width : 0.0;
+    // before the leaf turns, and after it
+    final before = _spreads[_index - (forward == false ? 1 : 0)];
+    final after = forward == null ? null : _spreads[_spreads.indexOf(before) + 1];
+    final alone = _alone(before);
+    final half = spread ? leaf.width : 0.0;
 
-    Widget at(double x, Widget child) =>
-        Positioned(left: x, top: 0, width: leaf.width, height: leaf.height, child: child);
+    Widget at(double x, Widget child, [Rect? area]) =>
+        Positioned.fromRect(rect: (area ?? Offset.zero & leaf).translate(x, 0), child: child);
 
     // below the moving leaf, which covers the middle of the book
     final spine = Positioned.fill(
@@ -225,39 +286,81 @@ class PageTurnerState extends State<PageTurner> with SingleTickerProviderStateMi
         child: CustomPaint(painter: _Spine(dark: widget.paper.computeLuminance() < .2)),
       ),
     );
-    final layers = <Widget>[if (spread) at(0, _paperOf(first))];
-    if (forward == null) {
-      layers.add(at(left, _paperOf(spread ? first + 1 : first)));
-      if (spread) layers.add(spine);
+    final layers = <Widget>[if (spread && !alone) at(0, _paperOf(before.first, leaf, atLeft: true))];
+    final front = spread && !alone ? before.elementAtOrNull(1) : before.first;
+    var area = _sheetOf(front, leaf, alone: alone);
+    var shift = alone ? -area.width / 2 : 0.0;
+    if (after == null) {
+      layers.add(at(half, _paperOf(front, leaf, alone: alone)));
+      if (spread && !_pictures) layers.add(spine);
     } else {
-      final fold = PageFold(leaf, _turn.value, fromTop: _fromTop);
-      final front = _paperOf(spread ? first + 1 : first);
-      final back = spread
-          ? Transform.flip(flipX: true, child: _paperOf(first + 2))
-          // thin paper: the print shines through
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                front,
-                ColoredBox(color: widget.paper.withValues(alpha: .86)),
-              ],
-            );
+      final arrives = _alone(after);
+      if (spread) {
+        // both sides of the leaf fit into it, also when one picture is larger
+        final back = _sheetOf(after.first, leaf, atLeft: true, alone: arrives);
+        final sheet = front == null && _pictures ? back : area;
+        area = Rect.fromLTWH(
+          0,
+          min(sheet.top, back.top),
+          max(sheet.width, back.width),
+          max(sheet.height, back.height),
+        );
+        // a closed book lies in the middle and moves aside while it is opened
+        final moved = (1 - cos(pi * _turn.value)) / 2;
+        shift = shift * (1 - moved) + (arrives ? back.width / 2 : 0) * moved;
+      }
+      final fold = PageFold(area.size, _turn.value, fromTop: _fromTop);
+      final Widget back;
+      if (spread) {
+        // seen from the other side the leaf ends at the spine on its right
+        back = Transform.flip(
+          flipX: true,
+          child: _paperOf(
+            after.first,
+            leaf,
+            atLeft: true,
+            alone: arrives,
+            corner: Offset(leaf.width - area.width, area.top),
+          ),
+        );
+      } else {
+        // thin paper: the print shines through
+        back = Stack(
+          fit: StackFit.expand,
+          children: [
+            _paperOf(front, leaf, corner: area.topLeft),
+            ColoredBox(color: widget.paper.withValues(alpha: .86)),
+          ],
+        );
+      }
       layers.addAll([
-        at(left, _paperOf(spread ? first + 3 : first + 1)),
-        at(left, ClipPath(clipper: _Clip(fold.flat), child: front)),
-        if (spread) spine,
-        at(left, IgnorePointer(child: CustomPaint(painter: _Shadows(fold)))),
+        if (!arrives) at(half, _paperOf(spread ? after.elementAtOrNull(1) : after.first, leaf)),
         at(
-          left,
+          half,
+          ClipPath(
+            clipper: _Clip(fold.flat),
+            child: _paperOf(front, leaf, alone: alone, corner: area.topLeft),
+          ),
+          area,
+        ),
+        if (spread && !_pictures) spine,
+        at(half, IgnorePointer(child: CustomPaint(painter: _Shadows(fold))), area),
+        at(
+          half,
           Transform(
             transform: fold.mirror,
             child: ClipPath(clipper: _Clip(fold.lifted), child: back),
           ),
+          area,
         ),
-        at(left, IgnorePointer(child: CustomPaint(painter: _Curl(fold, widget.paper)))),
+        at(half, IgnorePointer(child: CustomPaint(painter: _Curl(fold, widget.paper))), area),
       ]);
     }
-    return Stack(clipBehavior: Clip.none, children: layers);
+    _leafWidth = area.width;
+    return Transform.translate(
+      offset: Offset(shift, 0),
+      child: Stack(clipBehavior: Clip.none, children: layers),
+    );
   }
 }
 
@@ -427,6 +530,31 @@ class _Spine extends CustomPainter {
 
   @override
   bool shouldRepaint(_Spine old) => old.dark != dark;
+}
+
+/// The inner edge of a picture that is bound into a book.
+class _Crease extends CustomPainter {
+  const _Crease({required this.atRight});
+
+  final bool atRight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final reach = size.width * .06;
+    final edge = atRight ? size.width : 0.0;
+    final inside = atRight ? edge - reach : reach;
+    canvas.drawRect(
+      Rect.fromLTRB(min(edge, inside), 0, max(edge, inside), size.height),
+      Paint()
+        ..shader = _along(Offset(edge, 0), Offset(inside, 0), [
+          Colors.black.withValues(alpha: .22),
+          Colors.transparent,
+        ]),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Crease old) => old.atRight != atRight;
 }
 
 Shader _along(Offset from, Offset to, List<Color> colors, [List<double>? stops]) {

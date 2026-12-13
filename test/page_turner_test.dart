@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuebiko_web_client/enum/page_side.dart';
 import 'package:kuebiko_web_client/widget/reader/page_turner.dart';
 
 void main() {
@@ -14,6 +15,8 @@ void main() {
     bool spread = false,
     bool rightToLeft = false,
     bool still = false,
+    double? aspect,
+    PageSide? Function(int)? sides,
   }) async {
     tester.view.physicalSize = Size(spread ? 1200 : 375, 760);
     tester.view.devicePixelRatio = 1;
@@ -30,6 +33,8 @@ void main() {
               spread: spread,
               rightToLeft: rightToLeft,
               paper: Colors.white,
+              aspectOf: aspect == null ? null : (_) => aspect,
+              sideOf: sides,
               onPage: (value) => refresh(() => page = value),
               onTapMiddle: () {},
               builder: (_, number) => Center(child: Text('page $number')),
@@ -99,6 +104,85 @@ void main() {
     await tester.tapAt(const Offset(50, 380));
     await tester.pumpAndSettle();
     expect(page, 1);
+  });
+
+  for (final (count, spreads) in const [
+    (8, [[1], [2, 3], [4, 5], [6, 7], [8]]),
+    (7, [[1], [2, 3], [4, 5], [6], [7]]),
+    (2, [[1], [2]]),
+    (1, [[1]]),
+  ]) {
+    for (final rightToLeft in [false, true]) {
+      testWidgets('a comic of $count pages has covers of their own, right to left: $rightToLeft', (tester) async {
+        await show(tester, start: 1, count: count, spread: true, rightToLeft: rightToLeft, aspect: .7);
+        Future<void> check(List<int> expected) async {
+          await tester.pumpAndSettle();
+          final shown = [
+            for (var page = 1; page <= count; page++)
+              if (find.text('page $page').evaluate().isNotEmpty) page,
+          ];
+          expect(shown, expected);
+          if (expected.length == 2) {
+            final (a, b) = (tester.getCenter(find.text('page ${expected[0]}')).dx, tester.getCenter(find.text('page ${expected[1]}')).dx);
+            expect(a < b, !rightToLeft);
+          } else {
+            expect(tester.getCenter(find.text('page ${expected.single}')).dx, closeTo(600, 1), reason: 'in the middle');
+          }
+        }
+
+        final ahead = Offset(rightToLeft ? 30 : 1170, 380), back = Offset(rightToLeft ? 1170 : 30, 380);
+        for (final spread in spreads) {
+          await check(spread);
+          await tester.tapAt(ahead);
+        }
+        await tester.pumpAndSettle();
+        expect(page, count);
+        for (final spread in spreads.reversed) {
+          await check(spread);
+          await tester.tapAt(back);
+        }
+        await tester.pumpAndSettle();
+        expect(page, 1);
+      });
+    }
+  }
+
+  testWidgets('the sides a book gives its pages come first', (tester) async {
+    const left = PageSide.left, right = PageSide.right, center = PageSide.center;
+    for (final (rightToLeft, sides, spreads) in const [
+      // no cover: the first two pages belong together
+      (true, [right, left, right, left], [[1, 2], [3, 4]]),
+      // the same from the other side: the first page lies alone
+      (false, [right, left, right, left], [[1], [2, 3], [4]]),
+      // a drawing over two pages in the middle of the book
+      (true, [center, right, left, center, right, left], [[1], [2, 3], [4], [5, 6]]),
+      (true, [null, right, null, null, right], [[1], [2, 3], [4], [5]]),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(
+        tester,
+        start: 1,
+        count: sides.length,
+        spread: true,
+        rightToLeft: rightToLeft,
+        aspect: .7,
+        sides: (page) => sides[page - 1],
+      );
+      for (final expected in spreads) {
+        final shown = [
+          for (var page = 1; page <= sides.length; page++)
+            if (find.text('page $page').evaluate().isNotEmpty) page,
+        ];
+        expect(shown, expected, reason: '$sides');
+        await tester.tapAt(Offset(rightToLeft ? 30 : 1170, 380));
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets('a drawing over two pages gets the room of both', (tester) async {
+    await show(tester, start: 1, count: 1, spread: true, aspect: 1.5);
+    expect(tester.getSize(find.ancestor(of: find.text('page 1'), matching: find.byType(RepaintBoundary)).first).width, 1140);
   });
 
   testWidgets('without animations the page changes at once', (tester) async {

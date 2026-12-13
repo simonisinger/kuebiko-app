@@ -7,6 +7,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart';
 import '../../cache/storage.dart';
 import '../../enum/book_type.dart';
+import '../../enum/page_side.dart';
 import '../../enum/read_direction.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/horizontal_line.dart';
@@ -20,6 +21,7 @@ import '../../services/css_parser.dart';
 import '../../services/ebook/models/epub_raw_content_element.dart';
 import '../../services/ebook/reader_interface.dart';
 import 'code_font.dart';
+import 'page_sides.dart';
 import 'package:path/path.dart' as p;
 
 class EpubReader implements Reader {
@@ -35,6 +37,37 @@ class EpubReader implements Reader {
 
   @override
   ReadDirection get readDirection => _book.Schema?.Package?.Spine?.ltr ?? true ? ReadDirection.ltr : ReadDirection.rtl;
+
+  // the library leaves these rules out, so the package file is read once more
+  @override
+  late final Map<String, PageSide> pageSides = () {
+    try {
+      final folder = _book.Schema?.ContentDirectoryPath ?? '';
+      final package = _book.EpubArchive()!.files.firstWhere(
+        (file) => file.name.toLowerCase().endsWith('.opf') && p.posix.dirname(file.name) == (folder.isEmpty ? '.' : folder),
+      );
+      return readPageSides(utf8.decode(package.content));
+    } catch (_) {
+      return const <String, PageSide>{}; // the pages are arranged without rules
+    }
+  }();
+
+  /// Books refer to pictures relative to the page, some relative to the package file.
+  epubx.EpubByteContentFileRef _imageOf(String page, String source) {
+    final images = _book.Content!.Images!;
+    final path = Uri.decodeFull(source);
+    return images[p.posix.normalize(p.posix.join(p.posix.dirname(page), path))] ??
+        images[source.replaceAll('../', '')] ??
+        images[path.replaceAll('../', '')]!;
+  }
+
+  /// `src` of a HTML picture, `href` or `xlink:href` of a picture inside SVG.
+  static String? _sourceOf(dom.Element element) =>
+      element.attributes['src'] ??
+      element.attributes.entries
+          .where((attribute) => attribute.key.toString().split(':').last == 'href')
+          .map((attribute) => attribute.value)
+          .firstOrNull;
 
   @override
   Future<void> convert() async {
@@ -197,9 +230,14 @@ class EpubReader implements Reader {
           }
 
         case 'img':
-          epubx.EpubByteContentFileRef image = _book.Content!.Images![rawContentElement.contentElement.attributes['src']!.replaceAll('../', '')]!;
+        case 'image':
+          final String? source = _sourceOf(rawContentElement.contentElement);
+          if (source == null) {
+            continue;
+          }
+          epubx.EpubByteContentFileRef image = _imageOf(rawContentElement.fileName, source);
           bool fullSize = false;
-          if (rawContentElement.contentElement.attributes['src']!.contains('cover')) {
+          if (source.contains('cover')) {
             fullSize = true;
           }
 
@@ -336,7 +374,7 @@ class EpubReader implements Reader {
 
       dom.Document document = parse(utf8.decode(_book.Content!.Html![path]!.getContentFileEntry().content));
       _removeAElements(document);
-      List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,span,hr,em');
+      List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,image,span,hr,em');
       String stylesheetName = '';
       if (document.querySelector('link[rel="stylesheet"]') != null) {
         stylesheetName = p.normalize(

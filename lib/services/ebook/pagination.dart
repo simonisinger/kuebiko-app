@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart';
 import 'package:kuebiko_client/kuebiko_client.dart' show Book;
 
 import '../../enum/book_type.dart';
+import '../../enum/page_side.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/image.dart';
 import '../reader/reader_cache.dart';
@@ -11,7 +12,7 @@ import 'reader_interface.dart';
 /// A book split into pages for one size of page and one style of text. The pages are in reading
 /// order, also for books that are read from right to left.
 class Pagination {
-  Pagination(this.pages, this.chapters) {
+  Pagination(this.pages, this.chapters, [this.sides = const {}]) {
     var count = 0;
     for (final page in pages) {
       _starts.add(count);
@@ -22,6 +23,9 @@ class Pagination {
 
   final List<List<ContentElement>> pages;
   final List<({String title, int page})> chapters;
+
+  /// Where pages of a comic lie in an open book, if the book tells it.
+  final Map<int, PageSide> sides;
   final List<int> _starts = [];
   late final int elementCount;
 
@@ -111,10 +115,22 @@ class Pagination {
       );
     }
     if (pages.isEmpty) throw StateError('the book has no pages');
+    final sides = <int, PageSide>{};
+    if (reader.bookType != BookType.novel) {
+      final files = [
+        for (final chapter in content.values)
+          for (final MapEntry(:key, :value) in chapter.entries)
+            if (value.isNotEmpty) key,
+      ];
+      for (final (index, file) in files.indexed) {
+        if (reader.pageSides[file] case final side?) sides[index + 1] = side;
+      }
+    }
     return Pagination(
       pages,
       // empty files at the end have no page of their own
       [for (final chapter in chapters) (title: chapter.title, page: chapter.page.clamp(1, pages.length))],
+      sides,
     );
   }
 }
