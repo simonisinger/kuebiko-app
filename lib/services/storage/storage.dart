@@ -17,6 +17,7 @@ import 'package:path_provider/path_provider.dart';
 import 'file_store.dart';
 import '../ebook/epub_reader.dart';
 import '../ebook/html_reader.dart';
+import '../ebook/open_epub.dart';
 import '../ebook/reader_interface.dart';
 
 class StorageService {
@@ -175,7 +176,7 @@ class StorageService {
     if (!(await ebookIsDownloaded(book))) {
       throw Exception('ebook file doesnt exists');
     }
-    return await epubx.EpubReader.openBookStream(
+    return await openEpub(
         files.openRead(fileName(book)),
         await files.length(fileName(book))
     );

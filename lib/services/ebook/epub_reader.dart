@@ -22,6 +22,7 @@ import '../../services/css_parser.dart';
 import '../../services/ebook/models/epub_raw_content_element.dart';
 import '../../services/ebook/reader_interface.dart';
 import 'code_font.dart';
+import 'open_epub.dart';
 import 'page_sides.dart';
 import 'package:path/path.dart' as p;
 
@@ -55,12 +56,12 @@ class EpubReader implements Reader {
   }();
 
   /// Books refer to pictures relative to the page, some relative to the package file.
-  epubx.EpubByteContentFileRef _imageOf(String page, String source) {
+  epubx.EpubByteContentFileRef? _imageOf(String page, String source) {
     final images = _book.Content!.Images!;
-    final path = Uri.decodeFull(source);
+    final path = decodeName(source);
     return images[p.posix.normalize(p.posix.join(p.posix.dirname(page), path))] ??
         images[source.replaceAll('../', '')] ??
-        images[path.replaceAll('../', '')]!;
+        images[path.replaceAll('../', '')];
   }
 
   /// `src` of a HTML picture, `href` or `xlink:href` of a picture inside SVG.
@@ -239,7 +240,10 @@ class EpubReader implements Reader {
           if (source == null) {
             continue;
           }
-          epubx.EpubByteContentFileRef image = _imageOf(rawContentElement.fileName, source);
+          final image = _imageOf(rawContentElement.fileName, source);
+          if (image == null) {
+            continue; // the book is still readable without it
+          }
           bool fullSize = false;
           if (source.contains('cover')) {
             fullSize = true;
@@ -358,12 +362,25 @@ class EpubReader implements Reader {
     }
   }
 
-  /// On Windows the library writes the paths of the chapters with `\`, which are in no manifest.
-  static void _useSlashes(List<epubx.EpubNavigationPoint> points) {
+  static const _void = {
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', //
+  };
+  static final _selfClosed = RegExp(r"""<([A-Za-z][\w:.-]*)((?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*/>""");
+
+  /// Pages are XHTML, but the parser reads HTML: there `<script/>` stays open and swallows the rest of the page.
+  static String closeElements(String page) => page.replaceAllMapped(
+        _selfClosed,
+        (match) => _void.contains(match[1]!.toLowerCase()) ? match[0]! : '<${match[1]}${match[2]}></${match[1]}>',
+      );
+
+  /// On Windows the library writes the paths of the chapters with `\`, which are in no manifest. It also decodes
+  /// them once more.
+  static void _fixPaths(List<epubx.EpubNavigationPoint> points) {
     for (final point in points) {
       final content = point.Content;
-      content?.Source = content.Source?.replaceAll(r'\', '/');
-      _useSlashes(point.ChildNavigationPoints ?? const []);
+      final source = content?.Source;
+      if (source != null) content!.Source = Uri.encodeFull(decodeName(source.replaceAll(r'\', '/')));
+      _fixPaths(point.ChildNavigationPoints ?? const []);
     }
   }
 
@@ -371,9 +388,15 @@ class EpubReader implements Reader {
     Map<String,List<EpubRawContentElement>> elements = {};
     Map<String, List<dom.Document>> documents = {};
 
-    _useSlashes(_book.Schema?.Navigation?.NavMap?.Points ?? const []);
-    List<epubx.EpubChapterRef> chapters = await _book.getChapters();
-    String chapter = chapters.first.Title!;
+    _fixPaths(_book.Schema?.Navigation?.NavMap?.Points ?? const []);
+    List<epubx.EpubChapterRef> chapters;
+    try {
+      chapters = await _book.getChapters();
+    } catch (_) {
+      chapters = const []; // an entry leads to a page that is not in the book
+    }
+    // without a table of contents the whole book is one chapter with its name
+    String chapter = chapters.firstOrNull?.Title ?? _book.Title ?? '';
 
     epubx.EpubChapterRef epubChapter;
     for (epubx.EpubSpineItemRef spine in _book.Schema!.Package!.Spine!.Items!) {
@@ -386,7 +409,13 @@ class EpubReader implements Reader {
       }
 
 
-      dom.Document document = parse(utf8.decode(_book.Content!.Html![path]!.getContentFileEntry().content));
+      final List<int> page;
+      try {
+        page = _book.Content!.Html![path]!.getContentFileEntry().content;
+      } catch (_) {
+        continue; // listed, but not in the file
+      }
+      dom.Document document = parse(closeElements(utf8.decode(page, allowMalformed: true)));
       _removeAElements(document);
       List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,image,span,hr,em');
       String stylesheetName = '';

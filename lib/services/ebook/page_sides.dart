@@ -1,6 +1,7 @@
 import 'package:xml/xml.dart';
 
 import '../../enum/page_side.dart';
+import 'open_epub.dart' show decodeName;
 
 /// The arrangement of the pages of a book with a fixed layout, as its package file tells it
 /// (`page-spread-left`, `-right` and `-center`, also with the prefix `rendition:`). The keys are the
@@ -10,7 +11,7 @@ Map<String, PageSide> readPageSides(String package) {
   Iterable<XmlElement> all(String name) =>
       document.descendants.whereType<XmlElement>().where((element) => element.name.local == name);
 
-  final paths = {for (final item in all('item')) item.getAttribute('id'): item.getAttribute('href')};
+  final paths = {for (final item in all('item')) item.getAttribute('id'): decodeName(item.getAttribute('href') ?? '')};
   final single = all('meta').any(
     (meta) => meta.getAttribute('property') == 'rendition:spread' && meta.innerText.trim() == 'none',
   );

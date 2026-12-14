@@ -10,6 +10,7 @@ import '../../pages/reader/content/image.dart';
 import '../../pages/reader/content/multi_part_paragraph.dart';
 import '../../pages/reader/content/single_part_paragraph.dart';
 import '../ebook/epub_reader.dart';
+import '../ebook/open_epub.dart';
 import '../ebook/reader_interface.dart';
 
 final class EbookService {
@@ -19,7 +20,7 @@ final class EbookService {
   static Future<BookMeta?> parseEpubMeta(String filename, Stream<List<int>> data, int length) async {
     epubx.EpubBookRef ebook;
     try {
-      ebook = await epubx.EpubReader.openBookStream(data,length);
+      ebook = await openEpub(data, length);
     } catch (e) {
       return null;
     }

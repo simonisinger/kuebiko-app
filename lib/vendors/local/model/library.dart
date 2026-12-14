@@ -6,7 +6,7 @@ import 'dart:math';
 import 'package:kuebiko_client/kuebiko_client.dart';
 import '../../unsupported.dart';
 import 'package:kuebiko_web_client/exceptions/io/ebook_read.dart';
-import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
+import '../../../services/ebook/open_epub.dart';
 import '../../../cache/storage.dart';
 import '../../../services/client.dart';
 import '../../../services/storage/storage.dart';
@@ -102,7 +102,7 @@ class LocalLibrary with UnsupportedLibrary implements Library {
       // only verify the written file is a readable epub, the meta was already
       // parsed from the source file by the caller
       try {
-        await epubx.EpubReader.openBookStream(file.openRead(), await file.length());
+        await openEpub(file.openRead(), await file.length());
       } catch (e) {
         throw EbookReadException();
       }
