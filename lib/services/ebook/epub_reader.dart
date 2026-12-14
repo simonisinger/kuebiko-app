@@ -65,7 +65,7 @@ class EpubReader implements Reader {
   }
 
   /// `src` of a HTML picture, `href` or `xlink:href` of a picture inside SVG.
-  static String? _sourceOf(dom.Element element) =>
+  static String? sourceOf(dom.Element element) =>
       element.attributes['src'] ??
       element.attributes.entries
           .where((attribute) => attribute.key.toString().split(':').last == 'href')
@@ -236,7 +236,7 @@ class EpubReader implements Reader {
 
         case 'img':
         case 'image':
-          final String? source = _sourceOf(rawContentElement.contentElement);
+          final String? source = sourceOf(rawContentElement.contentElement);
           if (source == null) {
             continue;
           }

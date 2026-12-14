@@ -15,6 +15,7 @@ import '../../services/ebook/ebook.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'file_store.dart';
+import '../ebook/cover.dart';
 import '../ebook/epub_reader.dart';
 import '../ebook/html_reader.dart';
 import '../ebook/open_epub.dart';
@@ -169,7 +170,7 @@ class StorageService {
   Future<Uint8List> getCover(Book book) async {
     Uint8List? localBookCover;
     if (book is! HtmlBook && await ebookIsDownloaded(book)) {
-      localBookCover = await (await _getRawEpubObject(book)).readCoverRaw();
+      localBookCover = await coverOf(await _getRawEpubObject(book));
     }
 
     return localBookCover ?? await book.cover();
