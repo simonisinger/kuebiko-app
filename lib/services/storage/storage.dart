@@ -56,18 +56,21 @@ class StorageService {
     if (size == null) {
       throw EbookReadException();
     }
-    BookMeta? meta;
+    ({BookMeta meta, BookHints hints})? parsed;
     if (file.name.toLowerCase().endsWith('.epub')) {
       try {
-        meta = await EbookService.parseEpubMeta(file.name, file.readAsByteStream(), size);
+        parsed = await EbookService.parseEpubMeta(file.name, file.readAsByteStream(), size);
       } catch (_) {
         // handled below
       }
     }
-    if (meta == null && target is! KuebikoLibrary) {
+    if (target is KuebikoLibrary) {
+      return target.upload(file.name, null, file.readAsByteStream(), size, hints: parsed?.hints);
+    }
+    if (parsed == null) {
       throw EbookReadException();
     }
-    return target.upload(file.name, meta, file.readAsByteStream(), size);
+    return target.upload(file.name, parsed.meta, file.readAsByteStream(), size);
   }
 
   Future<void> writeEbookMetadataCache(Book book, Map<String, dynamic> metadata) async {

@@ -17,7 +17,25 @@ final class EbookService {
 
   static const progressUnsynchedKey = 'progress.unsynched';
 
-  static Future<BookMeta?> parseEpubMeta(String filename, Stream<List<int>> data, int length) async {
+  static final _volume = RegExp(
+    r'^(?<series>.*?)[\s:,_\-–(]*(?:\b(?:vol(?:ume)?|band|bd|chapter|kapitel|ch)\.?|#)\s*(?<number>\d+(?:[.,]\d+)?)(?!\d)',
+    caseSensitive: false,
+  );
+  static final _trailingNumber = RegExp(r'^(?<series>.+?)[\s_\-]+(?<number>\d{1,3}(?:[.,]\d+)?)$');
+
+  /// Series and number in a title like "Frieren Vol. 12" or "Frieren 12".
+  static ({String series, num number})? volumeOf(String title) {
+    final match = _volume.firstMatch(title.trim()) ?? _trailingNumber.firstMatch(title.trim());
+    if (match == null) return null;
+    return (
+      series: match.namedGroup('series')!.trim(),
+      number: num.parse(match.namedGroup('number')!.replaceAll(',', '.')),
+    );
+  }
+
+  /// [meta] is for libraries on this device. A server reads the file itself, so [hints] only has what it
+  /// cannot find there: the pages as this app counts them and the volume, if it is only part of the title.
+  static Future<({BookMeta meta, BookHints hints})?> parseEpubMeta(String filename, Stream<List<int>> data, int length) async {
     epubx.EpubBookRef ebook;
     try {
       ebook = await openEpub(data, length);
@@ -25,11 +43,13 @@ final class EbookService {
       return null;
     }
 
-
-    String baseFilename = p.basenameWithoutExtension(filename);
-    RegExp regExp = RegExp(r'(?<name>.*)(Vol.|Volume|Bd.|Band)?( *)(?<volNumber>[0-9]+)(.*)$');
-
-    RegExpMatch? match = regExp.firstMatch(ebook.Schema!.Package!.Metadata!.Titles!.first);
+    final metadata = ebook.Schema?.Package?.Metadata;
+    final title = metadata?.Titles?.firstOrNull?.trim() ?? '';
+    final volume = volumeOf(title);
+    final hasSeries = metadata?.MetaItems?.any((item) =>
+        (item.Name ?? item.Attributes?['name']) == 'calibre:series' ||
+        item.Property == 'belongs-to-collection' ||
+        item.Property == 'schema:isPartOf') ?? false;
 
     // count elements for max_page parameter
     Reader reader = await EpubReader.fromEpubBookRef(ebook);
@@ -37,13 +57,20 @@ final class EbookService {
     int maxPage = 0;
     elements.forEach((chapter, files) => files.forEach((file, contentElements) => maxPage += contentElements.length));
 
-    return BookMeta(
-        name: match?.namedGroup('name') ?? baseFilename,
-        volNumber: int.tryParse(match?.namedGroup('volNumber') ?? '') ?? 1,
+    return (
+      meta: BookMeta(
+        name: title.isEmpty ? p.basenameWithoutExtension(filename) : title,
+        volNumber: volume?.number.toInt() ?? 1,
         releaseDate: DateTime.now(),
         author: ebook.Author ?? 'Unknown Author',
-        language: ebook.Schema?.Package?.Metadata?.Languages?.first ?? 'und',
-        maxPage: maxPage
+        language: metadata?.Languages?.firstOrNull ?? 'und',
+        maxPage: maxPage,
+      ),
+      hints: BookHints(
+        series: hasSeries ? null : volume?.series,
+        number: hasSeries ? null : volume?.number,
+        maxPage: maxPage > 0 ? maxPage : null,
+      ),
     );
   }
 
