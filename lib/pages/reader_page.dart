@@ -14,6 +14,7 @@ import '../enum/read_direction.dart';
 import '../l10n.dart';
 import '../services/ebook/pagination.dart';
 import '../services/ebook/reader_interface.dart';
+import '../services/reader/fullscreen.dart';
 import '../services/reader/reader_cache.dart';
 import '../services/storage/storage.dart';
 import '../theme/kuebiko_theme.dart';
@@ -91,7 +92,14 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void dispose() {
     _resize?.cancel();
+    if (!_bars && touchDevice) setFullscreen(false);
     super.dispose();
+  }
+
+  /// A tap in the middle. Without the menu a handy or tablet also hides the bars of the system or browser.
+  void _toggleBars() {
+    setState(() => _bars = !_bars);
+    if (touchDevice) setFullscreen(!_bars);
   }
 
   Future<void> _open() async {
@@ -420,7 +428,7 @@ class _ReaderPageState extends State<ReaderPage> {
         maxWidth: 900,
         line: .33,
         onItem: _scrolled,
-        onTap: () => setState(() => _bars = !_bars),
+        onTap: _toggleBars,
         builder: (context, index) {
           if (_pictureOf(index + 1) case final picture?) {
             return picture.renderInColumn(fill: true, aspect: _aspectOf(index + 1));
@@ -440,7 +448,7 @@ class _ReaderPageState extends State<ReaderPage> {
       count: elements.length,
       maxWidth: 720,
       onItem: _scrolled,
-      onTap: () => setState(() => _bars = !_bars),
+      onTap: _toggleBars,
       builder: (context, index) => DefaultTextStyle(
         style: _textStyle,
         child: Padding(
@@ -463,7 +471,11 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  bool get _isSpread => !_scrolls && MediaQuery.sizeOf(context).width >= _spreadWidth;
+  /// Two pages side by side only on a wide screen that lies across: a tablet upright gets one page.
+  bool get _isSpread {
+    final size = MediaQuery.sizeOf(context);
+    return !_scrolls && size.width >= _spreadWidth && size.width > size.height;
+  }
 
   Widget _content(BuildContext context) {
     final l = context.l10n;
@@ -504,7 +516,7 @@ class _ReaderPageState extends State<ReaderPage> {
               aspectOf: _comic ? _aspectOf : null,
               sideOf: (page) => layout.sides[page],
               onPage: _turn,
-              onTapMiddle: () => setState(() => _bars = !_bars),
+              onTapMiddle: _toggleBars,
               builder: _pageWidget,
             );
           },

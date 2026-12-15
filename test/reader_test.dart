@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kuebiko_web_client/data/app_state.dart';
 import 'package:kuebiko_web_client/enum/page_side.dart';
 import 'package:kuebiko_web_client/services/ebook/page_sides.dart';
+import 'package:kuebiko_web_client/services/reader/fullscreen.dart';
 import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/storage/storage.dart';
 import 'package:kuebiko_web_client/widget/reader/page_turner.dart';
@@ -180,6 +181,52 @@ void main() {
       await settle(tester);
     }
   });
+
+  for (final (size, pictures) in const [(Size(1024, 1366), 1), (Size(1366, 1024), 2)]) {
+    final across = size.width > size.height;
+    testWidgets('a tablet ${across ? 'across' : 'upright'} shows $pictures picture(s) of a manga', (tester) async {
+      await read(tester, file: 'manga', size: size);
+      await tester.tapAt(Offset(30, size.height / 2));
+      await settle(tester);
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(turner(tester).spread, across);
+      expect(turner(tester).page, 2);
+      expect(find.descendant(of: find.byType(PageTurner), matching: find.byType(Image)), findsNWidgets(pictures));
+    });
+  }
+
+  testWidgets('without the menu a handy reads in full screen', (tester) async {
+    final calls = <bool>[];
+    setFullscreen = (on) async => calls.add(on);
+    addTearDown(() => setFullscreen = (_) async {});
+    await read(tester);
+    final close = find.byTooltip('Buch schließen');
+    await tester.tapAt(const Offset(187, 380));
+    await settle(tester);
+    expect(calls, [true]);
+    await tester.tapAt(const Offset(187, 380));
+    await settle(tester);
+    expect(calls, [true, false]);
+    expect(close.hitTestable(), findsOneWidget);
+    // a book closed without the menu leaves the full screen
+    await tester.tapAt(const Offset(187, 380));
+    await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+    expect(calls, [true, false, true, false]);
+  });
+
+  testWidgets('on a computer the bars of the system stay', (tester) async {
+    final calls = <bool>[];
+    setFullscreen = (on) async => calls.add(on);
+    addTearDown(() => setFullscreen = (_) async {});
+    await read(tester, size: const Size(1200, 800));
+    await tester.tapAt(const Offset(600, 400));
+    await settle(tester);
+    expect(calls, isEmpty);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   Future<void> load(WidgetTester tester) async {
     for (var i = 0; i < 15; i++) {
