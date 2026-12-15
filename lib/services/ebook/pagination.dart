@@ -103,7 +103,7 @@ class Pagination {
       for (final (index, page) in known.chapters.indexed) {
         chapters[index] = (title: chapters[index].title, page: page);
       }
-    } else {
+    } else if (pages.isNotEmpty) {
       await cache.write(
         book,
         size,

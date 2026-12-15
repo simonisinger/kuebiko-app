@@ -89,6 +89,12 @@ EpubContentRef _contentOf(EpubBookRef book) {
   }
   Map<String, T> byName<T extends EpubContentFileRef>(Map<String, T>? files) =>
       {for (final file in (files ?? <String, T>{}).values) file.FileName!: file};
+  // the library does not know WebP, the format of many comics, and files it only under all files
+  for (final file in content.AllFiles?.values ?? const <EpubContentFileRef>[]) {
+    if (file is EpubByteContentFileRef && file.ContentMimeType?.toLowerCase() == 'image/webp') {
+      content.Images![file.FileName!] = file;
+    }
+  }
   return content
     ..Html = byName(content.Html)
     ..Css = byName(content.Css)

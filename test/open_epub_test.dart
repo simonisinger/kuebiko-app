@@ -78,6 +78,20 @@ void main() {
     });
   });
 
+  test('WebP pictures are pages too', () async {
+    final archive = Archive();
+    for (final file in ZipDecoder().decodeBytes(webtoon()).files) {
+      final text = utf8.decode(file.content).replaceAll('a.png', 'a.webp').replaceAll(
+          'href="images/a.webp" media-type="image/png"', 'href="images/a.webp" media-type="image/webp"');
+      archive.addFile(ArchiveFile.bytes(file.name.replaceAll('a.png', 'a.webp'), utf8.encode(text)));
+    }
+    final bytes = ZipEncoder().encode(archive);
+    final reader = await EpubReader.fromEpubBookRef(await openEpub(Stream.value(bytes), bytes.length));
+    final pictures = (await reader.convertToObjects())['Chapter 0']!.values.single.cast<ImageContent>();
+    expect(pictures, hasLength(2));
+    expect(utf8.decode(await pictures.first.content), 'a');
+  });
+
   test('a closed script does not swallow the page', () async {
     final bytes = webtoon(nav: '<script type="text/javascript" src="js/kobo.js"/><title/>');
     final reader = await EpubReader.fromEpubBookRef(await openEpub(Stream.value(bytes), bytes.length));

@@ -11,7 +11,7 @@ import '../client.dart';
 class ReaderCacheService {
   static const readerCacheKey = 'pageConfigList';
   // bump whenever the pagination logic changes so old page mappings get recalculated
-  static const layoutVersion = 3;
+  static const layoutVersion = 4;
 
   /// Everything that decides how much fits on a page.
   Map<String, dynamic> _look(Size size, TextStyle style, TextScaler scaler) => {
