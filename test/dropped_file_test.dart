@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
@@ -17,6 +18,7 @@ void main() {
   });
 
   test('on a computer the path is a file', () {
-    expect(DroppedFile(XFile(r'C:\Bücher\a.cbz')).uri.scheme, 'file');
+    final path = Platform.isWindows ? r'C:\Bücher\a.cbz' : '/home/holo/Bücher/a.cbz';
+    expect(DroppedFile(XFile(path)).uri.scheme, 'file');
   });
 }
