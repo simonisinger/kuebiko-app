@@ -665,6 +665,17 @@
   },
   "upNext": "Up next",
   "uploadFormats": "EPUB, PDF or CBZ",
+  "uploadLarge": "{count, plural, =1{One file is} other{{count} files are}} very large (up to {size}). The browser holds a file in memory while uploading it, so the tab may freeze or crash. If the upload stays at 0 %, reload the page and upload smaller files.",
+  "@uploadLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "uploadStarted": "{count, plural, =1{1 file is} other{{count} files are}} being added to “{library}”.",
   "@uploadStarted": {
     "placeholders": {

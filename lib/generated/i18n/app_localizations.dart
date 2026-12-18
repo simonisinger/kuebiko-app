@@ -2087,6 +2087,12 @@ abstract class AppLocalizations {
   /// **'EPUB, PDF or CBZ'**
   String get uploadFormats;
 
+  /// No description provided for @uploadLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One file is} other{{count} files are}} very large (up to {size}). The browser holds a file in memory while uploading it, so the tab may freeze or crash. If the upload stays at 0 %, reload the page and upload smaller files.'**
+  String uploadLarge(int count, String size);
+
   /// No description provided for @uploadStarted.
   ///
   /// In en, this message translates to:

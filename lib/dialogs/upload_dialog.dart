@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
@@ -7,11 +8,22 @@ import '../l10n.dart';
 import '../theme/kuebiko_theme.dart';
 import '../widget/feedback.dart';
 
+/// A browser holds a whole file in memory while it uploads it, so a file this big can stall or
+/// crash the tab.
+const largeUploadBytes = 500 * 1024 * 1024;
+
+String _fileSize(int bytes) => bytes >= 1024 * 1024 * 1024
+    ? '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB'
+    : '${(bytes / (1024 * 1024)).ceil()} MB';
+
 /// Upload behind the "+" at the top, into the library that is open.
 class UploadDialog extends StatefulWidget {
-  const UploadDialog({super.key, required this.library});
+  const UploadDialog({super.key, required this.library, this.inBrowser = kIsWeb});
 
   final Library library;
+
+  /// Only a browser has to read a file as a whole, so only there large files get a warning.
+  final bool inBrowser;
 
   @override
   State<UploadDialog> createState() => _UploadDialogState();
@@ -19,6 +31,7 @@ class UploadDialog extends StatefulWidget {
 
 class _UploadDialogState extends State<UploadDialog> {
   final List<PlatformFile> _files = [];
+  final Map<PlatformFile, int> _sizes = {};
 
   Future<void> _pick() => attempt(context, () async {
     final state = AppScope.read(context);
@@ -27,7 +40,17 @@ class _UploadDialogState extends State<UploadDialog> {
       // this device only reads epub, a server converts the others
       allowedExtensions: ['epub', if (state.server != null) ...['pdf', 'cbz']],
     );
-    if (mounted) setState(() => _files.addAll(picked));
+    final sizes = <PlatformFile, int>{};
+    for (final file in picked) {
+      final size = await file.length();
+      if (size != null) sizes[file] = size;
+    }
+    if (mounted) {
+      setState(() {
+        _files.addAll(picked);
+        _sizes.addAll(sizes);
+      });
+    }
   });
 
   void _upload() {
@@ -43,6 +66,11 @@ class _UploadDialogState extends State<UploadDialog> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final server = AppScope.read(context).server != null;
+    final large = [
+      if (widget.inBrowser)
+        for (final file in _files)
+          if ((_sizes[file] ?? 0) >= largeUploadBytes) _sizes[file]!,
+    ];
 
     return AlertDialog(
       title: Text(l.uploadTo(widget.library.name)),
@@ -77,12 +105,26 @@ class _UploadDialogState extends State<UploadDialog> {
               for (final file in _files)
                 ListTile(
                   contentPadding: const EdgeInsets.only(left: 4),
-                  leading: const Icon(Icons.description_outlined),
+                  leading: widget.inBrowser && (_sizes[file] ?? 0) >= largeUploadBytes
+                      ? Icon(Icons.warning_amber_outlined, color: scheme.error)
+                      : const Icon(Icons.description_outlined),
                   title: Text(file.name),
+                  subtitle: _sizes[file] == null ? null : Text(_fileSize(_sizes[file]!)),
                   trailing: IconButton(
                     tooltip: l.removeNamed(file.name),
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => _files.remove(file)),
+                  ),
+                ),
+              if (large.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    l.uploadLarge(
+                      large.length,
+                      _fileSize(large.reduce((a, b) => a > b ? a : b)),
+                    ),
+                    style: text.bodySmall?.copyWith(color: scheme.error),
                   ),
                 ),
             ],

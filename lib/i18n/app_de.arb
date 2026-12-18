@@ -331,6 +331,7 @@
   "unpinNamed": "{name} lösen",
   "upNext": "Als Nächstes",
   "uploadFormats": "EPUB, PDF oder CBZ",
+  "uploadLarge": "{count, plural, =1{Eine Datei ist} other{{count} Dateien sind}} sehr groß (bis zu {size}). Der Browser hält eine Datei beim Hochladen komplett im Arbeitsspeicher, der Tab kann dadurch hängen oder abstürzen. Bleibt der Upload bei 0 %, die Seite neu laden und kleinere Dateien hochladen.",
   "uploadStarted": "{count, plural, =1{1 Datei wird} other{{count} Dateien werden}} zu „{library}“ hinzugefügt.",
   "uploadTo": "In „{library}“ hochladen",
   "urlInvalid": "Bitte mit http:// oder https:// eingeben.",

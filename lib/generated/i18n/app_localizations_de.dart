@@ -1157,6 +1157,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get uploadFormats => 'EPUB, PDF oder CBZ';
 
   @override
+  String uploadLarge(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien sind',
+      one: 'Eine Datei ist',
+    );
+    return '$_temp0 sehr groß (bis zu $size). Der Browser hält eine Datei beim Hochladen komplett im Arbeitsspeicher, der Tab kann dadurch hängen oder abstürzen. Bleibt der Upload bei 0 %, die Seite neu laden und kleinere Dateien hochladen.';
+  }
+
+  @override
   String uploadStarted(int count, String library) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
