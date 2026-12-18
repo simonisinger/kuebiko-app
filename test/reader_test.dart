@@ -2,6 +2,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kuebiko_web_client/data/app_state.dart';
 import 'package:kuebiko_web_client/enum/page_side.dart';
@@ -226,6 +228,46 @@ void main() {
     await tester.tapAt(const Offset(600, 400));
     await settle(tester);
     expect(calls, isEmpty);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('the mouse wheel turns one page per notch, a touchpad once per swipe', (tester) async {
+    // one page on the screen, so a notch is one page
+    await read(tester, size: const Size(800, 900));
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(const Offset(400, 450));
+    var time = const Duration(seconds: 1);
+    PointerScrollEvent step(double dy, int ms) {
+      time += Duration(milliseconds: ms);
+      return mouse.scroll(Offset(0, dy), timeStamp: time);
+    }
+
+    Future<void> wheel(double dy) async {
+      await tester.sendEventToBinding(step(dy, 500));
+      await tester.pump(const Duration(milliseconds: 150));
+      await settle(tester);
+    }
+
+    await wheel(100);
+    expect(turner(tester).page, 2);
+    await wheel(-100);
+    expect(turner(tester).page, 1);
+    // a swipe on a touchpad: many small steps
+    for (var i = 0; i < 20; i++) {
+      await tester.sendEventToBinding(step(8, 16));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester);
+    expect(turner(tester).page, 2);
+    // with Ctrl the browser zooms
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await wheel(100);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(turner(tester).page, 2);
+    // a fast spin turns page by page, two notches at once only one
+    await tester.sendEventToBinding(step(100, 500));
+    await tester.sendEventToBinding(step(100, 30));
+    await settle(tester);
+    expect(turner(tester).page, 3);
+    await tester.pump(const Duration(seconds: 5)); // the progress is sent after a while
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   Future<void> load(WidgetTester tester) async {

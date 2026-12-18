@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
@@ -94,6 +95,37 @@ class _ReaderPageState extends State<ReaderPage> {
     _resize?.cancel();
     if (!_bars && touchDevice) setFullscreen(false);
     super.dispose();
+  }
+
+  Duration _wheelEvent = Duration.zero, _wheelTurned = -const Duration(days: 1);
+  double _wheel = 0;
+  bool _swiped = false;
+
+  /// Turning with the mouse wheel (#41): down is forward, also from right to left. A notch of a wheel turns one
+  /// page; the many small steps of a touchpad add up and turn once per swipe. Ctrl + wheel is left to the zoom.
+  void _wheelTurn(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || HardwareKeyboard.instance.isControlPressed) return;
+    final dy = event.scrollDelta.dy;
+    if (dy == 0) return;
+    // the time of the event, not of the clock: events may arrive bunched
+    final now = event.timeStamp;
+    final pause = now - _wheelEvent > const Duration(milliseconds: 200);
+    _wheelEvent = now;
+    if (dy.abs() >= 50) {
+      // a notch of a wheel: one page each, but never two at once
+      if (now - _wheelTurned < const Duration(milliseconds: 120)) return;
+    } else {
+      if (pause) {
+        _wheel = 0;
+        _swiped = false;
+      }
+      if (_swiped) return;
+      _wheel += dy;
+      if (_wheel.abs() < 60) return;
+      _swiped = true;
+    }
+    _wheelTurned = now;
+    dy > 0 ? _next() : _previous();
   }
 
   /// A tap in the middle. Without the menu a handy or tablet also hides the bars of the system or browser.
@@ -506,7 +538,9 @@ class _ReaderPageState extends State<ReaderPage> {
               );
             }
             if (_scrolls) return KeyedSubtree(key: ObjectKey(layout), child: _column(layout));
-            return PageTurner(
+            return Listener(
+              onPointerSignal: _wheelTurn,
+              child: PageTurner(
               key: _turner,
               page: _page,
               pageCount: layout.pages.length,
@@ -518,6 +552,7 @@ class _ReaderPageState extends State<ReaderPage> {
               onPage: _turn,
               onTapMiddle: _toggleBars,
               builder: _pageWidget,
+              ),
             );
           },
         ),
