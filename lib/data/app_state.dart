@@ -9,6 +9,7 @@ import 'package:kuebiko_client/kuebiko_client.dart' as api;
 import 'package:version/version.dart';
 
 import '../cache/storage.dart';
+import '../services/storage/limited.dart';
 import '../services/client.dart';
 import '../services/ebook/book_part.dart';
 import '../services/reader/reading_progress.dart';
@@ -781,8 +782,9 @@ class AppState extends ChangeNotifier {
     final jobs = [for (final file in files) JobInfo(title: file.name, library: library.name)];
     uploads.insertAll(0, jobs);
     notifyListeners();
-    for (final (index, file) in files.indexed) {
-      final job = jobs[index];
+    // several at once (#45), but not too many: a browser holds every file it sends in memory
+    await runLimited([for (final (index, file) in files.indexed) (file, jobs[index])], kIsWeb ? 2 : 3, (item) async {
+      final (file, job) = item;
       try {
         final upload = await _storage.uploadEbook(file, library: library.source);
         job.progress = 0;
@@ -798,7 +800,7 @@ class AppState extends ChangeNotifier {
         job.error = error.toString();
       }
       notifyListeners();
-    }
+    });
     unawaited(loadTasks().catchError((_) {}));
   }
 
