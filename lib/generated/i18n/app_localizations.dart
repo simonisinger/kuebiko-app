@@ -137,6 +137,12 @@ abstract class AppLocalizations {
   /// **'Select files'**
   String get selectFiles;
 
+  /// No description provided for @orDropFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'or drop them here'**
+  String get orDropFiles;
+
   /// No description provided for @upload.
   ///
   /// In en, this message translates to:

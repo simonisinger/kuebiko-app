@@ -30,6 +30,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectFiles => 'Select files';
 
   @override
+  String get orDropFiles => 'or drop them here';
+
+  @override
   String get upload => 'Upload';
 
   @override

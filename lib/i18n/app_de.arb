@@ -6,6 +6,7 @@
   "createLibrary": "Bibliothek erstellen",
   "libraryName": "Bibliotheksname",
   "selectFiles": "Dateien auswählen",
+  "orDropFiles": "oder hierher ziehen",
   "upload": "Hochladen",
   "read": "Lesen",
   "home": "Startseite",

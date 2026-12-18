@@ -1,3 +1,4 @@
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/app_state.dart';
 import '../data/models.dart';
 import '../l10n.dart';
+import '../services/storage/dropped_file.dart';
 import '../theme/kuebiko_theme.dart';
 import '../widget/feedback.dart';
 
@@ -33,13 +35,27 @@ class _UploadDialogState extends State<UploadDialog> {
   final List<PlatformFile> _files = [];
   final Map<PlatformFile, int> _sizes = {};
 
+  bool _dragging = false;
+
+  // this device only reads epub, a server converts the others
+  List<String> get _formats => ['epub', if (AppScope.read(context).server != null) ...['pdf', 'cbz']];
+
   Future<void> _pick() => attempt(context, () async {
-    final state = AppScope.read(context);
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      // this device only reads epub, a server converts the others
-      allowedExtensions: ['epub', if (state.server != null) ...['pdf', 'cbz']],
-    );
+    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: _formats);
+    await _add(picked);
+  });
+
+  /// Files dragged onto the dialog (#38); other formats are left out like in the picker.
+  Future<void> _drop(DropDoneDetails details) => attempt(context, () async {
+    setState(() => _dragging = false);
+    final formats = _formats;
+    await _add([
+      for (final file in details.files)
+        if (formats.contains(file.name.split('.').last.toLowerCase())) DroppedFile(file),
+    ]);
+  });
+
+  Future<void> _add(List<PlatformFile> picked) async {
     final sizes = <PlatformFile, int>{};
     for (final file in picked) {
       final size = await file.length();
@@ -51,7 +67,7 @@ class _UploadDialogState extends State<UploadDialog> {
         _sizes.addAll(sizes);
       });
     }
-  });
+  }
 
   void _upload() {
     AppScope.read(context).upload(_files, widget.library);
@@ -80,7 +96,11 @@ class _UploadDialogState extends State<UploadDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              InkWell(
+              DropTarget(
+                onDragEntered: (_) => setState(() => _dragging = true),
+                onDragExited: (_) => setState(() => _dragging = false),
+                onDragDone: _drop,
+                child: InkWell(
                 onTap: _pick,
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
@@ -88,7 +108,7 @@ class _UploadDialogState extends State<UploadDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: scheme.outline, width: 1.5),
+                    border: Border.all(color: _dragging ? colors.accentText : scheme.outline, width: _dragging ? 2.5 : 1.5),
                     color: scheme.surfaceContainerHigh,
                   ),
                   child: Column(
@@ -96,11 +116,13 @@ class _UploadDialogState extends State<UploadDialog> {
                       Icon(Icons.upload_file_outlined, size: 34, color: colors.accentText),
                       const SizedBox(height: 10),
                       Text(l.selectFiles, style: text.titleSmall),
+                      Text(l.orDropFiles, style: text.bodySmall),
                       const SizedBox(height: 2),
                       Text(server ? l.uploadFormats : 'EPUB', style: text.bodySmall),
                     ],
                   ),
                 ),
+              ),
               ),
               for (final file in _files)
                 ListTile(

@@ -6,6 +6,7 @@
   "createLibrary": "Create library",
   "libraryName": "Library name",
   "selectFiles": "Select files",
+  "orDropFiles": "or drop them here",
   "upload": "Upload",
   "read": "Read",
   "home": "Home",
