@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kuebiko_web_client/pages/reader_page.dart';
 import 'package:kuebiko_web_client/data/app_state.dart';
 import 'package:kuebiko_web_client/data/models.dart';
 import 'package:kuebiko_web_client/widget/book_card.dart';
@@ -160,6 +161,17 @@ void main() {
     await tap(tester, find.text('Nordlicht').last);
     final cards = tester.widgetList<BookCard>(find.byType(BookCard)).map((c) => c.book.name);
     expect(cards, ['Nordlicht 1', 'Nordlicht 2']);
+  });
+
+  testWidgets('the large cover of a book page reads it like the button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester, '/book/1', size: const Size(1440, 1400));
+    // named like the button for screen readers
+    expect(find.bySemanticsLabel(RegExp(r'[Ll]esen$')), findsWidgets);
+    semantics.dispose();
+    await tester.tapAt(tester.getCenter(find.descendant(of: find.byType(InkWell), matching: find.byType(AnimatedScale)).first));
+    await settle(tester);
+    expect(find.byType(ReaderPage), findsOneWidget);
   });
 
   testWidgets('the page of a book leads to the other volumes', (tester) async {
