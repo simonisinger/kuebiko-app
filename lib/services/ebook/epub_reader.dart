@@ -1,11 +1,14 @@
+
 import 'dart:convert';
 
 import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
 import 'package:flutter/rendering.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart';
-import 'package:kuebiko_client/kuebiko_client.dart';
+import 'package:kuebiko_client/kuebiko_client.dart' show BookType;
+
 import '../../cache/storage.dart';
+import '../../enum/page_side.dart';
 import '../../enum/read_direction.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/horizontal_line.dart';
@@ -19,11 +22,14 @@ import '../../services/css_parser.dart';
 import '../../services/ebook/models/epub_raw_content_element.dart';
 import '../../services/ebook/reader_interface.dart';
 import 'code_font.dart';
+import 'open_epub.dart';
+import 'page_sides.dart';
 import 'package:path/path.dart' as p;
 
 class EpubReader implements Reader {
   late final epubx.EpubBookRef _book;
   late final List<EpubRawContentElement> rawElements;
+  late final Map<dom.Element, EpubRawContentElement> _rawOf;
 
   static Future<EpubReader> fromEpubBookRef(epubx.EpubBookRef book) async {
     EpubReader epubReader = EpubReader();
@@ -35,10 +41,47 @@ class EpubReader implements Reader {
   @override
   ReadDirection get readDirection => _book.Schema?.Package?.Spine?.ltr ?? true ? ReadDirection.ltr : ReadDirection.rtl;
 
+  // the library leaves these rules out, so the package file is read once more
+  @override
+  late final Map<String, PageSide> pageSides = () {
+    try {
+      final folder = _book.Schema?.ContentDirectoryPath ?? '';
+      final package = _book.EpubArchive()!.files.firstWhere(
+        (file) => file.name.toLowerCase().endsWith('.opf') && p.posix.dirname(file.name) == (folder.isEmpty ? '.' : folder),
+      );
+      return readPageSides(utf8.decode(package.content));
+    } catch (_) {
+      return const <String, PageSide>{}; // the pages are arranged without rules
+    }
+  }();
+
+  /// Books refer to pictures relative to the page, some relative to the package file.
+  epubx.EpubByteContentFileRef? _imageOf(String page, String source) {
+    final images = _book.Content!.Images!;
+    final path = decodeName(source);
+    return images[p.posix.normalize(p.posix.join(p.posix.dirname(page), path))] ??
+        images[source.replaceAll('../', '')] ??
+        images[path.replaceAll('../', '')];
+  }
+
+  /// `src` of a HTML picture, `href` or `xlink:href` of a picture inside SVG.
+  static String? sourceOf(dom.Element element) =>
+      element.attributes['src'] ??
+      element.attributes.entries
+          .where((attribute) => attribute.key.toString().split(':').last == 'href')
+          .map((attribute) => attribute.value)
+          .firstOrNull;
+
   @override
   Future<void> convert() async {
     Map<String, CssParser> cssFiles = await _parseCssFiles();
     _EpubReaderTmpDataStorage elements = await _getHtmlElements(cssFiles);
+
+    // looked up for every match of every rule, so a search through the whole book would be slow
+    _rawOf = {
+      for (final list in elements.elements.values)
+        for (final element in list) element.contentElement: element,
+    };
 
     // parse each css file
     cssFiles.forEach((cssFilename, cssFile) {
@@ -57,12 +100,8 @@ class EpubReader implements Reader {
           }
           // match the elements to the css rules
           for (dom.Element selectedElement in selectedElements) {
-            EpubRawContentElement rawContentElement;
-            try {
-              rawContentElement = elements.elements[cssFilename]!.firstWhere((element) => selectedElement == element.contentElement);
-            } catch (e) {
-              continue;
-            }
+            final EpubRawContentElement? rawContentElement = _rawOf[selectedElement];
+            if (rawContentElement == null) continue;
             _addCssPropertyToRawContent(rawContentElement, cssRule.properties);
           }
         }
@@ -76,8 +115,9 @@ class EpubReader implements Reader {
       if (element.contentElement.attributes['style'] != null && element.contentElement.attributes['style']!.isNotEmpty) {
         List<String> inlineStylesRaw = element.contentElement.attributes['style']!.split(';');
         List<CssProperty> inlineStyles = inlineStylesRaw
-            .where((String inlineStyleRaw) => inlineStyleRaw.isNotEmpty)
             .map((String inlineStyle) => inlineStyle.trim().split(':'))
+            // "color: red; " ends with an empty declaration
+            .where((List<String> inlineStyle) => inlineStyle.length > 1)
             .map((List<String> inlineStyleList) => CssProperty(inlineStyleList[0], inlineStyleList[1]))
             .toList();
         for (CssProperty inlineStyle in inlineStyles) {
@@ -144,7 +184,7 @@ class EpubReader implements Reader {
                 dom.Element spanElement = spanElements[int.tryParse(match.group(1)!)!];
                 text = spanElement.text;
 
-                List<CssProperty> rules = rawElements.firstWhere((element) => element.contentElement == spanElement).rules;
+                List<CssProperty> rules = _rawOf[spanElement]!.rules;
                 // detect and override the default css rules
                 if (spanElement.attributes['style'] != null) {
                   List<CssProperty> localProperties = CssParser().parsePropertiesString(spanElement.attributes['style']!);
@@ -195,13 +235,21 @@ class EpubReader implements Reader {
           }
 
         case 'img':
-          epubx.EpubByteContentFileRef image = _book.Content!.Images![rawContentElement.contentElement.attributes['src']!.replaceAll('../', '')]!;
+        case 'image':
+          final String? source = sourceOf(rawContentElement.contentElement);
+          if (source == null) {
+            continue;
+          }
+          final image = _imageOf(rawContentElement.fileName, source);
+          if (image == null) {
+            continue; // the book is still readable without it
+          }
           bool fullSize = false;
-          if (rawContentElement.contentElement.attributes['src']!.contains('cover')) {
+          if (source.contains('cover')) {
             fullSize = true;
           }
 
-          results[rawContentElement.chapter]![rawContentElement.fileName]!.add(ImageContent(image.readContent, fullSize));
+          results[rawContentElement.chapter]![rawContentElement.fileName]!.add(ImageContent(() async => image.getContentFileEntry().content, fullSize));
       }
     }
     // Thinking about refactor the result type and removing the filename because possible wrong order during rendering
@@ -314,12 +362,41 @@ class EpubReader implements Reader {
     }
   }
 
+  static const _void = {
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', //
+  };
+  static final _selfClosed = RegExp(r"""<([A-Za-z][\w:.-]*)((?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*/>""");
+
+  /// Pages are XHTML, but the parser reads HTML: there `<script/>` stays open and swallows the rest of the page.
+  static String closeElements(String page) => page.replaceAllMapped(
+        _selfClosed,
+        (match) => _void.contains(match[1]!.toLowerCase()) ? match[0]! : '<${match[1]}${match[2]}></${match[1]}>',
+      );
+
+  /// On Windows the library writes the paths of the chapters with `\`, which are in no manifest. It also decodes
+  /// them once more.
+  static void _fixPaths(List<epubx.EpubNavigationPoint> points) {
+    for (final point in points) {
+      final content = point.Content;
+      final source = content?.Source;
+      if (source != null) content!.Source = Uri.encodeFull(decodeName(source.replaceAll(r'\', '/')));
+      _fixPaths(point.ChildNavigationPoints ?? const []);
+    }
+  }
+
   Future<_EpubReaderTmpDataStorage> _getHtmlElements(Map<String, CssParser> cssFiles) async {
     Map<String,List<EpubRawContentElement>> elements = {};
     Map<String, List<dom.Document>> documents = {};
 
-    List<epubx.EpubChapterRef> chapters = await _book.getChapters();
-    String chapter = chapters.first.Title!;
+    _fixPaths(_book.Schema?.Navigation?.NavMap?.Points ?? const []);
+    List<epubx.EpubChapterRef> chapters;
+    try {
+      chapters = await _book.getChapters();
+    } catch (_) {
+      chapters = const []; // an entry leads to a page that is not in the book
+    }
+    // without a table of contents the whole book is one chapter with its name
+    String chapter = chapters.firstOrNull?.Title ?? _book.Title ?? '';
 
     epubx.EpubChapterRef epubChapter;
     for (epubx.EpubSpineItemRef spine in _book.Schema!.Package!.Spine!.Items!) {
@@ -332,12 +409,18 @@ class EpubReader implements Reader {
       }
 
 
-      dom.Document document = parse(utf8.decode(_book.Content!.Html![path]!.getContentFileEntry().content));
+      final List<int> page;
+      try {
+        page = _book.Content!.Html![path]!.getContentFileEntry().content;
+      } catch (_) {
+        continue; // listed, but not in the file
+      }
+      dom.Document document = parse(closeElements(utf8.decode(page, allowMalformed: true)));
       _removeAElements(document);
-      List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,span,hr,em');
+      List<dom.Element> localElements = document.querySelectorAll('p,h1,h2,h3,h4,h5,h6,img,image,span,hr,em');
       String stylesheetName = '';
       if (document.querySelector('link[rel="stylesheet"]') != null) {
-        stylesheetName = p.normalize(
+        stylesheetName = p.posix.normalize(
             document.querySelector('link[rel="stylesheet"]')!
                 .attributes['href']!
                 .replaceAll('../', '')

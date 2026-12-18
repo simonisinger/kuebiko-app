@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import '../http_client.dart';
 import 'cache_controller.dart';
 
 import 'series.dart';
 import 'user.dart';
 
-class JNovelClubClient implements Client {
+class JNovelClubClient with UnsupportedClient implements Client {
   final JNovelClubHttpClient _httpClient;
   final CacheController _seriesCache = JNovelClubCacheController();
   final String baseDomain = 'https://labs.j-novel.club';
@@ -26,12 +27,6 @@ class JNovelClubClient implements Client {
   @override
   Future<Library> createLibrary(String name, String path) {
     // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<User> createUser(String email, String name, String password, List<String> role, [String? anilistName, String? anilistToken]) {
-    // wont be implemented
     throw UnimplementedError();
   }
 
@@ -61,7 +56,7 @@ class JNovelClubClient implements Client {
   Future<List<Series>> getAllSeries() async {
     Response res = await _httpClient.get(Uri.parse('$baseDomain/app/v2/series?format=json'));
     Map<String, dynamic> data = res.data is Map ? res.data : jsonDecode(res.data);
-    return data['series'].map((seriesRaw) => JNovelClubSeries(
+    return data['series'].map<Series>((seriesRaw) => JNovelClubSeries(
       seriesRaw['id'],
       seriesRaw['title'],
       '',   // author
@@ -74,7 +69,7 @@ class JNovelClubClient implements Client {
       seriesRaw['type'],
       _seriesCache,
       _httpClient
-    ));
+    )).toList();
   }
 
   @override
@@ -117,29 +112,6 @@ class JNovelClubClient implements Client {
   }
 
   @override
-  Future<Task> renewMetadataAll() {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Task> scanAll() {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
   Future<String> status() async => 'Running';
 
-  @override
-  Future<Series> createSeries({required String name, required String author, required String description, required int numberOfVolumes, required String publisher, required String language, required String genre, required int ageRating, required String type, required List<String> locked}) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<ServerStatus> serverStatus() {
-    // TODO: implement serverStatus
-    throw UnimplementedError();
-  }
 }

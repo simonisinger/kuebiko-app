@@ -5,6 +5,7 @@ import 'package:html/parser.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
 
 import '../../cache/storage.dart';
+import '../../enum/page_side.dart';
 import '../../enum/read_direction.dart';
 import '../../pages/reader/content/content_element.dart';
 import '../../pages/reader/content/horizontal_line.dart';
@@ -20,6 +21,9 @@ import 'reader_interface.dart';
 abstract interface class HtmlBook implements Book {}
 
 class HtmlReader implements Reader {
+  @override
+  Map<String, PageSide> get pageSides => const {};
+
   static const String chapterTitleAttribute = 'data-title';
   static const TextStyle _headingStyle = TextStyle(
     fontWeight: FontWeight.w700,

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 import '../../../services/ebook/book_part.dart';
 import '../../../services/ebook/html_reader.dart';
@@ -9,7 +10,7 @@ import 'chapter.dart';
 import 'content_loader.dart';
 
 /// a single chapter of a [TigerTranslationsBook], which can be read on its own
-class TigerTranslationsPart implements BookPart, HtmlBook {
+class TigerTranslationsPart with UnsupportedBook implements BookPart, HtmlBook {
   final TigerTranslationsBook book;
   final TigerTranslationsChapter chapter;
   final TigerTranslationsContentLoader _contentLoader;
@@ -31,7 +32,7 @@ class TigerTranslationsPart implements BookPart, HtmlBook {
   DateTime get releaseDate => chapter.date;
 
   @override
-  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) => book.cover();
+  Future<Uint8List> cover({int? maxWidth, int? maxHeight}) => book.cover();
 
   /// the part is always delivered as html document for the [HtmlReader], independent of the format
   @override
@@ -43,18 +44,6 @@ class TigerTranslationsPart implements BookPart, HtmlBook {
     'name': name,
     'release_date': chapter.date.toIso8601String(),
   };
-
-  @override
-  Future<String> convert(Formats format) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<String> convertStatus(String convertId) {
-    // no support
-    throw UnimplementedError();
-  }
 
   @override
   Future<void> delete() {
@@ -69,35 +58,7 @@ class TigerTranslationsPart implements BookPart, HtmlBook {
   }
 
   @override
-  Future<Task> renewMetadata() {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
   Future<void> setProgress(Progress progress) async {
     // progress is only saved locally
-  }
-
-  @override
-  Future<Conversion> conversionStatus(String convertId) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  // no support
-  String? get path => throw UnimplementedError();
-
-  @override
-  Future<Conversion> startConversion(Formats format) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
-    // TODO: implement update
-    throw UnimplementedError();
   }
 }

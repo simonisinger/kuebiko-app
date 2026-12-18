@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/cache/storage.dart';
-import 'package:kuebiko_web_client/pages/reader/progress_mixin.dart';
+import 'package:kuebiko_web_client/services/reader/reading_progress.dart';
 import 'package:kuebiko_web_client/services/client.dart';
 
-class LocalUser implements User {
+class LocalUser with UnsupportedUser implements User {
   @override
   Future<void> delete(String password) {
     // wont be implemented
@@ -39,18 +40,13 @@ class LocalUser implements User {
 
     List<Book> statusBooks = [];
     for (Book book in books) {
-      String key = ProgressMixin.getLocalStorageKey(book);
+      String key = ReadingProgressService.localKey(book);
       Map progressMap = jsonDecode(await storage.read(key: key) ?? '{"currentPage": 0, "maxPage": 1000}');
       if (checkFunction(progressMap)) {
         statusBooks.add(book);
       }
     }
     return statusBooks;
-  }
-
-  @override
-  Future<void> tokenDelete(int tokenId) async {
-    // no token needed
   }
 
   @override
@@ -99,23 +95,5 @@ class LocalUser implements User {
   @override
   set newPassword(String newPassword) {
     // TODO: implement newPassword
-  }
-
-  @override
-  Future<void> adminDelete() {
-    // TODO: implement adminDelete
-    throw UnimplementedError();
-  }
-
-  @override
-  // no support
-  String? get anilistName => throw UnimplementedError();
-
-  @override
-  bool get isAdmin => true;
-
-  @override
-  void setAnilist({String? name, String? token}) {
-    // no support
   }
 }

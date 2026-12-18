@@ -1,20 +1,17 @@
 {
-  "page": "Page",
-  "librariesLoading": "Libraries are loading",
   "serverSelection": "Server selection",
   "libraries": "Libraries",
   "noLibraries": "This server has no libraries",
   "addServer": "Add Server",
   "createLibrary": "Create library",
-  "library": "Library",
   "libraryName": "Library name",
   "selectFiles": "Select files",
+  "orDropFiles": "or drop them here",
   "upload": "Upload",
   "read": "Read",
   "home": "Home",
   "download": "Download",
   "downloading": "Downloading",
-  "continueRead": "Continue",
   "readAgain": "Read again",
   "suggestions": "Suggestions",
   "fontSize": "Font size",
@@ -25,7 +22,6 @@
   "previewText": "This is a preview",
   "clearRenderCache": "Clear render cache",
   "reader": "Reader",
-  "volume": "Vol. {volNumber}",
   "licenses": "Licenses",
   "localServer": "Local",
   "name": "Name",
@@ -37,20 +33,678 @@
   "save": "Save",
   "newPassword": "New password",
   "newPasswordConfirmation": "Confirm new password",
-  "usernameEmpty": "Username cannot be empty",
-  "emailEmpty": "Email cannot be empty",
   "emailInvalid": "Email is invalid",
   "passwordNotEqual": "The passwords do not match",
   "currentPassword": "Current password",
-  "role": "Role",
   "admin": "Admin",
   "user": "User",
   "serverSettings": "Server settings",
   "createAccount": "Create account",
   "renderCacheCleared": "Render cache cleared",
-  "passwordEmpty": "Password cannot be empty",
   "password": "Password",
   "invalidCredentials": "Invalid credentials",
   "series": "Series",
-  "parts": "Parts"
+  "parts": "Parts",
+  "about": "About",
+  "account": "Account",
+  "accountOf": "Account: {name}",
+  "@accountOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actionsFor": "Actions for {name}",
+  "@actionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedIn": "Recently added in {library}",
+  "@addedIn": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "adminHint": "May manage libraries, users and settings.",
+  "adminsOnly": "Only for admins",
+  "adminsOnlyText": "Ask an admin if you want to change something here.",
+  "ageRating": "Age rating",
+  "all": "All",
+  "alreadyConnected": "Already connected",
+  "anilistName": "AniList name",
+  "anilistToken": "AniList token",
+  "anilistTokenHint": "For metadata from AniList. Works without a token, too.",
+  "appearance": "Appearance",
+  "ascending": "Ascending",
+  "author": "Author",
+  "back": "Back",
+  "backToLogin": "Back to login",
+  "bookCount": "{count, plural, =1{1 book} other{{count} books}}",
+  "@bookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changePassword": "Change password",
+  "chapter": "Chapter {number}",
+  "@chapter": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "chapters": "Chapters",
+  "clientName": "Name in the list",
+  "clientNameHint": "How it is called in the server selection.",
+  "close": "Close",
+  "closeBook": "Close book",
+  "commaSeparated": "separated by commas",
+  "connectionFixed": "Connected to {address}. The connection was set when the server was started and cannot be changed here.",
+  "@connectionFixed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionFixedSetup": "The server is already connected. There is nothing to do here.",
+  "connections": "Database and Redis",
+  "connectionsHint": "Connections of the server",
+  "connectionsIntro": "Here Kuebiko keeps books, users and tasks.",
+  "connectionsNote": "New connections are tested first. If a test fails, everything stays as it is.",
+  "connectionsSaved": "Connections tested and saved.",
+  "continueReading": "Continue reading",
+  "convert": "Convert",
+  "convertDone": "“{name}” is now available as {format}.",
+  "@convertDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "convertStarted": "“{name}” is being converted to {format}.",
+  "@convertStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "convertTo": "Convert to {format}",
+  "@convertTo": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "create": "Create",
+  "createFolder": "Create folder",
+  "currentPasswordHint": "Needed for every change.",
+  "dark": "Dark",
+  "darkDesign": "Dark design",
+  "dashboard": "Dashboard",
+  "databaseMysql": "Database (MySQL)",
+  "databaseName": "Name of the database",
+  "databaseNumber": "Database number",
+  "dateHint": "YYYY-MM-DD",
+  "dateInvalid": "Please enter it as YYYY-MM-DD.",
+  "days": "{count, plural, =1{1 day} other{{count} days}}",
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteLocalText": "The book only exists on this device and is gone afterwards, including your progress.",
+  "deleteSeries": "Delete series",
+  "deleteSeriesText": "The series has no books. It is deleted for everyone.",
+  "deleteServerText": "The file is deleted on the server for everyone, including their progress.",
+  "deleteTitle": "Delete “{name}”?",
+  "@deleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteUser": "Delete user",
+  "deleteUserText": "The account and its reading progress are deleted. The books stay.",
+  "deleted": "“{name}” was deleted.",
+  "@deleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "descending": "Descending",
+  "description": "Description",
+  "deviceLoggedOut": "The device is logged out.",
+  "deviceName": "Name of this device",
+  "deviceNameHint": "So you recognize it in the list of your devices.",
+  "devices": "Logged in devices",
+  "devicesHint": "See and log out devices",
+  "downloadAs": "Download as {format}",
+  "@downloadAs": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadDone": "“{name}” was downloaded.",
+  "@downloadDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadStarted": "“{name}” is being downloaded.",
+  "@downloadStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dragToMove": "Drag to move",
+  "edit": "Edit",
+  "editMetadata": "Edit metadata",
+  "editNamed": "Edit {name}",
+  "@editNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "emailHint": "You log in with it.",
+  "emptyLibraryText": "Add books with the plus at the top.",
+  "emptySeriesText": "Choose a series to see its books.",
+  "emptyText": "As soon as there are books, they appear here.",
+  "emptyTitle": "No books yet",
+  "emptyUploadText": "Open a library and add books with the plus at the top.",
+  "encryption": "Encryption",
+  "errorAppOutdated": "This app is too old for the server. Please update it.",
+  "errorConversion": "The conversion failed.",
+  "errorForbidden": "You are not allowed to do this, or the password is wrong.",
+  "errorMaintenance": "The server is not ready. Try again later.",
+  "errorNotFound": "The server does not have this anymore.",
+  "errorOffline": "The server cannot be reached. Check the address and your connection.",
+  "errorServer": "The server reports error {code}.",
+  "@errorServer": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorServerOutdated": "The server is too old for this app.",
+  "errorUnknown": "That did not work: {error}",
+  "@errorUnknown": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "errorUnreadable": "This file cannot be read as a book.",
+  "errorUnsupported": "This provider does not support that.",
+  "everyDay": "Once a day",
+  "everyHour": "Every hour",
+  "everyMinutes": "Every {count} minutes",
+  "@everyMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldLocked": "{field}: locked",
+  "@fieldLocked": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldRequired": "This field is required.",
+  "fieldUnlocked": "{field}: not locked",
+  "@fieldUnlocked": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "finished": "Finished",
+  "folderOnServer": "Folder on the server",
+  "folderRequired": "Please choose a folder.",
+  "folderUsedBy": "Belongs to {library}",
+  "@folderUsedBy": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "forgotPassword": "Forgot password?",
+  "formats": "Formats",
+  "general": "General",
+  "generalHint": "Address, search for new files, conversions",
+  "genres": "Genres",
+  "given": "Given",
+  "googleBooksKey": "Google Books key",
+  "hide": "Hide",
+  "history": "History",
+  "inLibrary": "In {library}",
+  "@inLibrary": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDone": "Done",
+  "jobExpired": "Expired",
+  "jobFailed": "Failed",
+  "jobImport": "Import",
+  "jobMetadata": "Renew metadata",
+  "jobScan": "Scan library",
+  "jobUpload": "Upload",
+  "jobWaiting": "Waiting",
+  "keepConversions": "Keep converted files",
+  "keepOffline": "Keep on this device",
+  "keepOriginal": "Keep the original file",
+  "keepOriginalHint": "The uploaded file stays after it was converted to EPUB.",
+  "kuebikoServer": "Kuebiko server",
+  "language": "Language",
+  "larger": "Larger",
+  "lastAdminHint": "This is the only admin, so it cannot be switched off.",
+  "licensesHint": "Software used in this app",
+  "light": "Light",
+  "lightDesign": "Light design",
+  "lineSpacing": "Line spacing",
+  "localHint": "Books that are only on this device, without a server.",
+  "lockHint": "Fields with a closed lock are not changed by the server anymore.",
+  "loggedInSince": "Logged in since {date}",
+  "@loggedInSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "login": "Log in",
+  "logout": "Log out",
+  "mail": "E-mails",
+  "mailHint": "SMTP server for password mails",
+  "mailNote": "Without an SMTP server, “Forgot password?” does not work.",
+  "management": "Management",
+  "matchThreshold": "Certain from {percent} % match",
+  "@matchThreshold": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "menu": "Menu",
+  "menuOf": "Menu of {name}",
+  "@menuOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "metadata": "Metadata",
+  "metadataHint": "Providers, uncertain matches",
+  "moreFrom": "More from {name}",
+  "@moreFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameUsed": "This name is already used.",
+  "newFolder": "New folder",
+  "newFolderName": "Name of the new folder",
+  "newPasswordHint": "Leave empty to keep the old one.",
+  "next": "Next",
+  "nextPage": "Next page",
+  "noFolders": "There are no folders yet.",
+  "noSeries": "No series",
+  "noSeriesText": "Assign books to a series when editing them, then they appear here.",
+  "noSeriesTitle": "No series yet",
+  "noServersText": "Add a server or one of the other sources to start.",
+  "noTasks": "Nothing to do at the moment.",
+  "none": "None",
+  "notFoundText": "It may have been deleted in the meantime.",
+  "notFoundTitle": "This page does not exist",
+  "notGiven": "Not given",
+  "nothingFound": "Nothing found",
+  "nothingFoundText": "There is no book for “{query}”. Try a part of the title or the last name.",
+  "@nothingFoundText": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "numberInvalid": "Please enter a number, for example 2 or 2.5.",
+  "off": "Off",
+  "openingBook": "The book is being opened",
+  "optional": "{field} (optional)",
+  "@optional": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "pageOf": "Page {page} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paper": "Paper",
+  "readingMode": "Reading",
+  "turnPages": "Turn pages",
+  "scrollText": "Scroll",
+  "paperCream": "Cream",
+  "paperDark": "Dark",
+  "paperWhite": "White",
+  "passwordMailSent": "If there is an account for {email}, an e-mail with a new password is on its way. Also look into the spam folder.",
+  "@passwordMailSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordRules": "At least 8 characters with upper and lower case letters, a digit and a symbol.",
+  "pdfKeep": "Keep as PDF",
+  "pdfKeepHint": "The file is not converted.",
+  "pdfManga": "Manga or comic",
+  "pdfMangaHint": "Every page is a picture.",
+  "pdfNovel": "Novel",
+  "pdfNovelHint": "The text is taken out of the pages.",
+  "pdfQuestion": "What kind of PDF is this?",
+  "percentRead": "{percent} % read",
+  "@percentRead": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "pin": "Pin to the menu",
+  "pinHint": "Pin libraries on the page “Libraries”.",
+  "pinned": "Pinned",
+  "pinnedHint": "Pinned libraries are in the menu.",
+  "port": "Port",
+  "portInvalid": "Number from 1 to 65535",
+  "preparing": "Being converted to EPUB",
+  "previousPage": "Previous page",
+  "profile": "Profile and password",
+  "providerOrder": "Order of the providers",
+  "providerOrderHint": "The first one is asked first. Drag the handle to move one.",
+  "publicAddress": "Public address",
+  "publicAddressHint": "Used in e-mails, for example.",
+  "publicAddressSetupHint": "Your devices reach the server at this address.",
+  "publisher": "Publisher",
+  "readerHint": "Font and font size",
+  "recentlyAdded": "Recently added",
+  "recentlyReleased": "Recently released",
+  "reject": "Reject",
+  "releaseDate": "Released on",
+  "released": "Released",
+  "releasedIn": "Recently released in {library}",
+  "@releasedIn": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "removeClientText": "This device is logged out. Your books and your progress stay on the server.",
+  "removeClientTitle": "Remove “{name}”?",
+  "@removeClientTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromDevice": "Remove from this device",
+  "removeLibrary": "Remove library",
+  "removeLibraryText": "The books disappear from Kuebiko, including the progress of all users. The files on the server are kept.",
+  "removeLibraryTitle": "Remove “{name}”?",
+  "@removeLibraryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeLocalClientText": "All its books are deleted from this device. There is no other copy.",
+  "removeLocalLibraryText": "Its books are deleted from this device. There is no other copy.",
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removedFromDevice": "“{name}” is not on this device anymore.",
+  "@removedFromDevice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renewMetadata": "Renew metadata",
+  "renewMetadataStarted": "The metadata of “{name}” is being renewed.",
+  "@renewMetadataStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renewMetadataText": "The server reads the metadata of all books in “{library}” again. Fields with a closed lock stay, all others may change.",
+  "@renewMetadataText": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "renewMetadataTitle": "Renew metadata?",
+  "repeatPassword": "Repeat password",
+  "requestPassword": "Request a new password",
+  "reviewMatches": "Review uncertain matches",
+  "reviewMatchesHint": "They wait under “Tasks” instead of being used.",
+  "saved": "Saved.",
+  "scanAgain": "Scan again",
+  "scanInterval": "Look for new files in the libraries",
+  "scanNever": "Never automatically",
+  "scanStarted": "“{library}” is being scanned.",
+  "@scanStarted": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "searchFont": "Search for a font",
+  "searchFontHint": "From Google Fonts, for example Literata",
+  "searchFor": "Search for “{query}”",
+  "@searchFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHint": "Search title or author",
+  "searchText": "Enter a title or an author at the top.",
+  "searchTitle": "What are you looking for?",
+  "sendMails": "Send e-mails",
+  "sendMailsHint": "Kuebiko needs an SMTP server for “Forgot password?”.",
+  "sender": "Sender",
+  "seriesCount": "{count, plural, =1{1 series} other{{count} series}}",
+  "@seriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesIn": "Series in {library}",
+  "@seriesIn": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesSingle": "Series",
+  "server": "Server",
+  "serverAddress": "Address of the server",
+  "settingUp": "Being set up …",
+  "setupAccount": "Your account",
+  "setupAccountIntro": "The first account may manage everything.",
+  "setupDone": "Kuebiko is ready. Log in with your account.",
+  "setupKuebiko": "Set up Kuebiko",
+  "setupNote": "Kuebiko tests the connections first. If a test fails, nothing is saved.",
+  "setupOverview": "Overview",
+  "setupOverviewIntro": "Is everything right? Then we can start.",
+  "setupServerIntro": "You can change everything on this page later in the settings.",
+  "setupStep": "Set up Kuebiko: step {step} of {count}",
+  "@setupStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setupToken": "Setup token",
+  "setupTokenIntro": "So that only you can set up the server.",
+  "setupTokenText": "The server printed a token when it was started for the first time. You find it with one of these commands:",
+  "show": "Show",
+  "smaller": "Smaller",
+  "smtpServer": "SMTP server",
+  "sortAdded": "Added",
+  "sortAuthor": "Author",
+  "sortName": "Name",
+  "sortNumber": "Volume number",
+  "sortReleased": "Released",
+  "sortedBy": "Sorted by {order}",
+  "@sortedBy": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "tags": "Tags",
+  "tasks": "Tasks",
+  "thisDevice": "This device",
+  "title": "Title",
+  "toHome": "To the home page",
+  "toReview": "To review",
+  "toReviewHint": "Kuebiko was not sure about these files.",
+  "tryAgain": "Try again",
+  "type": "Type",
+  "typeComic": "Comic",
+  "typeLightNovel": "Light novel",
+  "typeManga": "Manga",
+  "typeOther": "Other",
+  "unpin": "Remove from the menu",
+  "unpinNamed": "Unpin {name}",
+  "@unpinNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "upNext": "Up next",
+  "uploadFormats": "EPUB, PDF or CBZ",
+  "uploadLarge": "{count, plural, =1{One file is} other{{count} files are}} very large (up to {size}). The browser holds a file in memory while uploading it, so the tab may freeze or crash. If the upload stays at 0 %, reload the page and upload smaller files.",
+  "@uploadLarge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadStarted": "{count, plural, =1{1 file is} other{{count} files are}} being added to “{library}”.",
+  "@uploadStarted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadTo": "Upload to “{library}”",
+  "@uploadTo": {
+    "placeholders": {
+      "library": {
+        "type": "String"
+      }
+    }
+  },
+  "urlInvalid": "Please enter it with http:// or https://.",
+  "useMatch": "Use match",
+  "volumeCount": "{count, plural, =1{1 volume} other{{count} volumes}}",
+  "@volumeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeSingle": "Volume"
 }

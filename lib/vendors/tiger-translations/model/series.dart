@@ -1,11 +1,12 @@
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 import '../http_client.dart';
 import 'book.dart';
 import 'chapter.dart';
 import 'client.dart';
 
-class TigerTranslationsSeries implements Series {
+class TigerTranslationsSeries with UnsupportedSeries implements Series {
   static const int chaptersPerBook = 50;
 
   final int categoryId;
@@ -298,28 +299,12 @@ class TigerTranslationsSeries implements Series {
   @override
   set publisher(String publisher) {
     // no support
+    throw UnimplementedError();
   }
 
   @override
   set type(String type) {
     // no support
+    throw UnimplementedError();
   }
-
-  @override
-  String? ageRatingText;
-
-  @override
-  BookType? bookType;
-
-  @override
-  List<String> genres;
-
-  @override
-  Future<void> delete() async {
-    // no support
-  }
-
-  @override
-  // TODO: implement locked
-  List<String> get locked => throw UnimplementedError();
 }

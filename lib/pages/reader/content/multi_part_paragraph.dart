@@ -13,7 +13,6 @@ class MultiPartParagraphElement extends ContentElement {
   Widget render() {
     // rendered as a single rich text so it wraps exactly like the height measurement
     return Padding(
-        key: key,
         padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
         child: Text.rich(
           TextSpan(

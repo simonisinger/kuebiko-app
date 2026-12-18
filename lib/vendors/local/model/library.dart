@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/exceptions/io/ebook_read.dart';
-import 'package:epubx_kuebiko/epubx_kuebiko.dart' as epubx;
+import '../../../services/ebook/open_epub.dart';
 import '../../../cache/storage.dart';
 import '../../../services/client.dart';
 import '../../../services/storage/storage.dart';
 import '../../../vendors/local/model/book.dart';
 
-class LocalLibrary implements Library {
+class LocalLibrary with UnsupportedLibrary implements Library {
   LocalLibrary(this.name, this.path);
 
   @override
@@ -57,26 +59,9 @@ class LocalLibrary implements Library {
   int get id => throw UnimplementedError();
 
   @override
-  Future<Task> renewMetadata() {
-    // TODO: implement renewMetadata
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Task> scan() {
-    // TODO: implement scan
-    throw UnimplementedError();
-  }
-
-  @override
   Future<List<Series>> series() {
     // TODO: implement series
     throw UnimplementedError();
-  }
-
-  @override
-  void update() {
-    // TODO: implement update
   }
 
   Future<Map<String, dynamic>> get _ebooksList async => jsonDecode(await storage.read(key: ebookListKey) ?? '{}');
@@ -91,7 +76,12 @@ class LocalLibrary implements Library {
   ) async {
     File? file;
     try {
-      int id = int.parse(await storage.read(key: ebookMaxIdKey) ?? '0') + 1;
+      // the files of all libraries are in one folder, so the ids must not repeat between them
+      int id = 0;
+      for (Library library in await ClientService.service.selectedClient!.getLibraries()) {
+        id = max(id, int.parse(await storage.read(key: (library as LocalLibrary).ebookMaxIdKey) ?? '0'));
+      }
+      id++;
       LocalBook localBook = LocalBook(filename, this, id);
       file = File(await StorageService.service.generatePath(localBook));
 
@@ -112,7 +102,7 @@ class LocalLibrary implements Library {
       // only verify the written file is a readable epub, the meta was already
       // parsed from the source file by the caller
       try {
-        await epubx.EpubReader.openBookStream(file.openRead(), await file.length());
+        await openEpub(file.openRead(), await file.length());
       } catch (e) {
         throw EbookReadException();
       }
@@ -154,7 +144,17 @@ class LocalLibrary implements Library {
   @override
   KuebikoUpload upload(String filename, BookMeta? meta, Stream<List<int>> fileContent, int fileLength, {BookHints? hints, AutoMerge autoMerge = AutoMerge.ignore}) {
     StreamController<double> progress = StreamController<double>();
-    Future<LocalBook> book = _storeEbook(filename, meta, fileContent, fileLength, progress);
+    Future<LocalBook> book = _storeEbook(
+        filename,
+        meta ?? BookMeta(
+            name: filename,
+            volNumber: 1,
+            releaseDate: DateTime.now(),
+            author: 'Unknown Author',
+            language: 'und',
+            maxPage: 0
+        ),
+        fileContent, fileLength, progress);
     return KuebikoUpload(progress.stream, book);
   }
 }

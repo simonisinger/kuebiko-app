@@ -1,7 +1,8 @@
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/vendors/j-novel-club/http_client.dart';
 
-class JNovelClubUser implements User {
+class JNovelClubUser with UnsupportedUser implements User {
   final String _id;
   final String _email;
   final String _nickname;
@@ -68,29 +69,5 @@ class JNovelClubUser implements User {
   @override
   set name(String name) {
     // wont be implemented
-  }
-
-  @override
-  Future<void> adminDelete() {
-    // wont be implemented
-    throw UnimplementedError();
-  }
-
-  @override
-  // TODO: implement anilistName
-  String? get anilistName => throw UnimplementedError();
-
-  @override
-  bool get isAdmin => false;
-
-  @override
-  void setAnilist({String? name, String? token}) {
-    // TODO: implement setAnilist
-  }
-
-  @override
-  Future<void> tokenDelete(int tokenId) {
-    // TODO: implement tokenDelete
-    throw UnimplementedError();
   }
 }

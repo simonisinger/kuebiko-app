@@ -1,15 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:event/event.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:version/version.dart';
 
 import '../../vendors/j-novel-club/http_client.dart';
 import '../../vendors/j-novel-club/model/client.dart';
 import '../../vendors/tiger-translations/model/client.dart';
 import '../../cache/storage.dart';
+import '../../data/browser.dart';
+import 'storage/storage.dart';
 import '../../vendors/local/model/client.dart';
 
 enum ClientFeature {
@@ -29,13 +29,16 @@ enum ClientFeature {
 
 Event clientsLoaded = Event();
 class ClientService {
-  static final ClientService service = ClientService();
+  static ClientService service = ClientService();
   final Map<String, Client> _clients = {};
   Client? selectedClient;
   Library? selectedLibrary;
 
+  /// Completes once the stored clients are loaded.
+  late final Future<void> ready = _initClients();
+
   ClientService() {
-    _initClients();
+    ready;
   }
 
   final Map<Type, Set<Enum>> featureSet = {
@@ -74,7 +77,18 @@ class ClientService {
   final String _clientIndexKey = 'localNames';
 
   bool clientHasFeature(ClientFeature feature)
-    => featureSet[selectedClient.runtimeType]!.contains(feature);
+    => featureSet[_typeOf(selectedClient!)]!.contains(feature);
+
+  static Type _typeOf(Client client) => client is KuebikoClient ? KuebikoClient : client.runtimeType;
+
+  /// The stored name of a kind of client. Names of classes are shortened in a web build.
+  static String _nameOf(Client client) => switch (client) {
+    KuebikoClient() => 'KuebikoClient',
+    LocalClient() => 'LocalClient',
+    JNovelClubClient() => 'JNovelClubClient',
+    TigerTranslationsClient() => 'TigerTranslationsClient',
+    _ => throw ArgumentError('unknown client')
+  };
 
   Future<List<String>> _loadLocalNames() async {
     String? rawHostsJson = await storage.read(key: _clientIndexKey);
@@ -86,18 +100,6 @@ class ClientService {
     return jsonHosts;
   }
 
-  Future<void> setupClient(KuebikoConfig config, String localName) async {
-    if (_clients.keys.contains(localName)) {
-      return;
-    }
-    await storage.write(key: _getClientKey(localName), value: jsonEncode({
-      'apiKey': config.apiKey,
-      'deviceName': config.deviceName,
-      'name': localName
-    }));
-    await _saveLocalNames();
-  }
-
   Future<void> _saveLocalNames() async {
     await storage.write(key: _clientIndexKey, value: jsonEncode(_clients.keys.toList()));
   }
@@ -106,13 +108,14 @@ class ClientService {
     return await addClient(LocalClient(name), name);
   }
 
-  Future<bool> addKuebikoClient(Uri hostAddress, String deviceName, String username, String password, String localName) async {
+  Future<bool> addKuebikoClient(Uri hostAddress, String deviceName, String username, String password, String localName, {String? userAgent}) async {
     KuebikoClient newClient = await KuebikoClient.login(
         KuebikoConfig(
             appName: 'Official Kuebiko App',
             appVersion: Version(1, 0, 0),
             baseUrl: hostAddress,
-            deviceName: deviceName
+            deviceName: deviceName,
+            userAgent: userAgent
         ),
         username,
         password
@@ -133,16 +136,14 @@ class ClientService {
   String _getClientKey(String localName) => 'clients.$localName'; 
 
   Future<bool> addClient(Client client, String localName) async {
-    String className = client.runtimeType.toString();
     if (_clients.keys.contains(localName)) {
       throw Exception('clientname already used');
     }
 
-    Directory baseDirectory = await getApplicationDocumentsDirectory();
-    Directory('${baseDirectory.path}/$localName').createSync();
+    await StorageService.service.files.createFolder(localName);
 
     Map<String, dynamic> data = _getClientSpecificData(client);
-    data['type'] = className;
+    data['type'] = _nameOf(client);
 
     _clients.addAll({localName: client});
     await _saveLocalNames();
@@ -205,7 +206,8 @@ class ClientService {
                     appVersion: Version(1, 0, 0),
                     baseUrl: Uri.parse(configRaw['host']),
                     deviceName: configRaw['deviceName'],
-                    apiKey: configRaw['apiKey']
+                    apiKey: configRaw['apiKey'],
+                    userAgent: browserUserAgent()
                 )
             );
           case 'LocalClient':

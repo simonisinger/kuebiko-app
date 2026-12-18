@@ -12,7 +12,6 @@ class SinglePartParagraph extends ContentElement {
   @override
   Widget render() {
     return Padding(
-        key: key,
         padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
         child: Text(
             text,

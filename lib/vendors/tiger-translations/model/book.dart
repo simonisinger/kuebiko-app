@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 import '../../../services/ebook/book_part.dart';
 import '../../../services/ebook/html_reader.dart';
@@ -13,7 +14,7 @@ import 'series.dart';
 
 /// tiger translations has no volumes, so a book is a fixed sized bundle of chapters.
 /// every chapter can also be read on its own as [TigerTranslationsPart]
-class TigerTranslationsBook implements HtmlBook, PartedBook {
+class TigerTranslationsBook with UnsupportedBook implements HtmlBook, PartedBook {
   final TigerTranslationsHttpClient _httpClient;
   final TigerTranslationsContentLoader _contentLoader;
   final TigerTranslationsSeries series;
@@ -37,13 +38,7 @@ class TigerTranslationsBook implements HtmlBook, PartedBook {
   Future<List<BookPart>> parts() async => _parts;
 
   @override
-  Future<String> convertStatus(String convertId) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Uint8List> cover({int? maxHeight, int? maxWidth}) async {
+  Future<Uint8List> cover({int? maxWidth, int? maxHeight}) async {
     if (_coverUrl == null) {
       throw Exception('book $id has no cover');
     }
@@ -84,41 +79,7 @@ class TigerTranslationsBook implements HtmlBook, PartedBook {
   };
 
   @override
-  Future<Task> renewMetadata() {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
   Future<void> setProgress(Progress progress) async {
     // progress is only saved locally
-  }
-
-  @override
-  Future<String> convert(Formats format) {
-    // TODO: implement convert
-    throw UnimplementedError();
-  }
-
-  @override
-  // TODO: implement path
-  String? get path => throw UnimplementedError();
-
-  @override
-  Future<void> update({String? name, String? author, int? series, num? numberOfVolume, String? publisher, String? language, List<String>? genre, List<String>? tag, String? description, String? ageRating, DateTime? releaseDate, BookType? type, List<String>? locked}) {
-    // TODO: implement update
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Conversion> conversionStatus(String convertId) {
-    // no support
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Conversion> startConversion(Formats format) {
-    // no support
-    throw UnimplementedError();
   }
 }

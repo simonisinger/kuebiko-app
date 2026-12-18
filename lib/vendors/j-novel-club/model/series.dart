@@ -2,10 +2,11 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 import 'package:kuebiko_web_client/vendors/j-novel-club/http_client.dart';
 import 'package:kuebiko_web_client/vendors/j-novel-club/model/book.dart';
 
-class JNovelClubSeries implements Series {
+class JNovelClubSeries with UnsupportedSeries implements Series {
   final String _id;
   final String _name;
   final String _author;
@@ -40,7 +41,7 @@ class JNovelClubSeries implements Series {
         Uri.parse("https://labs.j-novel.club/app/v2/series/$_id/aggregate?format=json")
     );
     Map json = jsonDecode(res.data);
-    return json['volumes'].map((volumeRaw) => JNovelClubBook(
+    return json['volumes'].map<Book>((volumeRaw) => JNovelClubBook(
         volumeRaw['volume']['id'],
         volumeRaw['volume']['title'],
         volumeRaw['volume']['cover']['coverUrl'],
@@ -245,22 +246,4 @@ class JNovelClubSeries implements Series {
     // no support
     throw UnimplementedError();
   }
-
-  @override
-  String? ageRatingText;
-
-  @override
-  BookType? bookType;
-
-  @override
-  List<String> genres;
-
-  @override
-  Future<void> delete() async {
-    // no support
-  }
-
-  @override
-  // TODO: implement locked
-  List<String> get locked => throw UnimplementedError();
 }

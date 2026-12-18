@@ -1,7 +1,8 @@
 import 'package:kuebiko_client/kuebiko_client.dart';
+import '../../unsupported.dart';
 
 /// tiger translations can be read without an account, so this is only an anonymous user
-class TigerTranslationsUser implements User {
+class TigerTranslationsUser with UnsupportedUser implements User {
   @override
   String get email => '';
 
@@ -43,11 +44,6 @@ class TigerTranslationsUser implements User {
   }
 
   @override
-  Future<void> tokenDelete(int tokenId) async {
-    // no support
-  }
-
-  @override
   Future<List<Book>> unreadBooks() async {
     return [];
   }
@@ -65,22 +61,6 @@ class TigerTranslationsUser implements User {
 
   @override
   set name(String name) {
-    // no support
-  }
-
-  @override
-  Future<void> adminDelete() async {
-    // no support
-  }
-
-  @override
-  String? get anilistName => throw UnimplementedError();
-
-  @override
-  bool get isAdmin => false;
-
-  @override
-  void setAnilist({String? name, String? token}) {
     // no support
   }
 }
