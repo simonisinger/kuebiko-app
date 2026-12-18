@@ -348,6 +348,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Buch gibt es nur auf diesem Gerät. Es ist danach weg, samt deinem Lesefortschritt.';
 
   @override
+  String get deleteSeries => 'Serie löschen';
+
+  @override
+  String get deleteSeriesText =>
+      'Die Serie hat keine Bücher. Sie wird für alle gelöscht.';
+
+  @override
   String get deleteServerText =>
       'Die Datei wird auf dem Server für alle gelöscht, samt Lesefortschritt.';
 

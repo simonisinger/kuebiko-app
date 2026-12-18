@@ -50,10 +50,36 @@ class SeriesPage extends StatelessWidget {
                   child: Text(series.source.description, style: Theme.of(context).textTheme.bodyMedium),
                 ),
               ),
+            if (state.isAdmin && (series.books ?? loaded).isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  onPressed: () => _delete(context),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(l.deleteSeries),
+                ),
+              ),
           ],
         ),
       ),
     ),
     );
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final state = AppScope.read(context);
+    final router = GoRouter.of(context);
+    final l = context.l10n;
+    final sure = await confirm(
+      context,
+      title: l.deleteTitle(series.name),
+      text: l.deleteSeriesText,
+      action: l.delete,
+    );
+    if (!sure || !context.mounted) return;
+    var gone = false;
+    final worked = await attempt(context, () async => gone = await state.deleteSeries(series));
+    // with books that arrived meanwhile the page stays and shows them
+    if (worked && gone) router.go('/library/${series.libraryId}/series');
   }
 }

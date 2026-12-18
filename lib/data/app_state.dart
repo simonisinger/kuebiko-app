@@ -766,6 +766,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Only a series without books: the server would delete them with it. Returns whether it is gone.
+  Future<bool> deleteSeries(Series series) async {
+    if ((await loadBooksOf(series, again: true)).isNotEmpty) return false;
+    await series.source.delete();
+    _series.remove(series.id);
+    notifyListeners();
+    return true;
+  }
+
   // --------------------------------------------------------------------------------------- libraries
 
   Future<void> upload(List<PlatformFile> files, Library library) async {

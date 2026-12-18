@@ -689,6 +689,18 @@ abstract class AppLocalizations {
   /// **'The book only exists on this device and is gone afterwards, including your progress.'**
   String get deleteLocalText;
 
+  /// No description provided for @deleteSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete series'**
+  String get deleteSeries;
+
+  /// No description provided for @deleteSeriesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The series has no books. It is deleted for everyone.'**
+  String get deleteSeriesText;
+
   /// No description provided for @deleteServerText.
   ///
   /// In en, this message translates to:

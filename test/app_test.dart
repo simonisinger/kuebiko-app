@@ -78,6 +78,22 @@ void main() {
     expect(find.text('Konvertieren'), findsOneWidget);
   });
 
+  testWidgets('an empty series can be deleted by an admin', (tester) async {
+    server = FakeServer();
+    for (final book in server.books) {
+      if (book.details['series'] == server.allSeries.first) book.details.remove('series');
+    }
+    await openApp(tester, '/series/1', server: server, size: const Size(1440, 900));
+    await tap(tester, find.text('Serie löschen'));
+    await tap(tester, find.text('Löschen'));
+    expect(server.allSeries.map((s) => s.id), isNot(contains('1')));
+  });
+
+  testWidgets('a series with books cannot be deleted', (tester) async {
+    await open(tester, '/series/1');
+    expect(find.text('Serie löschen'), findsNothing);
+  });
+
   testWidgets('users without admin rights see no administration', (tester) async {
     await open(tester, '/book/1', admin: false);
     expect(find.text('Bearbeiten'), findsNothing);

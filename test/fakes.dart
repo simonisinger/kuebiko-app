@@ -194,6 +194,9 @@ class FakeSeries extends KuebikoSeries {
   @override
   Future<List<Book>> books(BookSorting sorting, SortingDirection direction) async =>
       server.books.where((b) => b.details['series'] == this).toList();
+
+  @override
+  Future<void> delete() async => server.allSeries.remove(this);
 }
 
 class FakeBook extends KuebikoBook {

@@ -98,6 +98,8 @@
   "days": "{count, plural, =1{1 Tag} other{{count} Tage}}",
   "delete": "Löschen",
   "deleteLocalText": "Das Buch gibt es nur auf diesem Gerät. Es ist danach weg, samt deinem Lesefortschritt.",
+  "deleteSeries": "Serie löschen",
+  "deleteSeriesText": "Die Serie hat keine Bücher. Sie wird für alle gelöscht.",
   "deleteServerText": "Die Datei wird auf dem Server für alle gelöscht, samt Lesefortschritt.",
   "deleteTitle": "„{name}“ löschen?",
   "deleteUser": "Benutzer löschen",
